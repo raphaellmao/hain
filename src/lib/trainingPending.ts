@@ -1,20 +1,49 @@
 /**
  * Übungen, die an einem Tag dazugenommen wurden, aber noch keinen Satz haben.
- * Liegt bewusst nur im Speicher (nicht in der Datenbank): Erst ein Satz ist eine
- * Tatsache. Bleibt beim Reiterwechsel erhalten und lässt sich auch von „Heute“
- * aus füllen („Workout starten“).
+ * Keine Tatsache (erst ein Satz ist eine), deshalb nicht in der Datenbank, sondern
+ * als Bedienzustand im localStorage: So übersteht ein begonnenes Workout, dass iOS
+ * die App im Hintergrund beendet. Lässt sich auch von „Heute“ aus füllen.
  */
 import { useSyncExternalStore } from 'react'
 import type { DateStr } from '../domain/dates'
 import type { PendingEntry } from '../domain/workouts'
 import type { Workout } from '../domain/types'
 
-const pending = new Map<DateStr, PendingEntry[]>()
+const KEY = 'hain.training.offen'
+/** nur die letzten Tage merken – Älteres braucht niemand mehr */
+const KEEP_DAYS = 3
+
+function load(): Map<DateStr, PendingEntry[]> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>
+    const m = new Map<DateStr, PendingEntry[]>()
+    for (const [day, list] of Object.entries(raw)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(list)) continue
+      const entries = list.filter((e): e is PendingEntry => !!e && typeof e.id === 'string' && (e.workoutId === undefined || typeof e.workoutId === 'string'))
+      if (entries.length) m.set(day, entries)
+    }
+    return m
+  } catch {
+    return new Map()
+  }
+}
+
+function save() {
+  try {
+    const days = [...pending.keys()].filter((d) => pending.get(d)!.length > 0).sort().slice(-KEEP_DAYS)
+    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(days.map((d) => [d, pending.get(d)]))))
+  } catch {
+    // Speicher voll oder gesperrt: dann eben nur bis zum Schließen
+  }
+}
+
+const pending = typeof localStorage === 'undefined' ? new Map<DateStr, PendingEntry[]>() : load()
 let version = 0
 const listeners = new Set<() => void>()
 
 function bump() {
   version++
+  save()
   for (const l of listeners) l()
 }
 

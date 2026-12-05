@@ -325,7 +325,7 @@ describe('Backup mit Workouts (Format 12)', () => {
     JSON.stringify({
       ...valid,
       version: 12,
-      exercises: [{ id: 'e1', name: 'Bizepscurls' }, { id: 'e2', name: 'Hammercurls' }],
+      exercises: [{ id: 'e1', name: 'Bizepscurls', note: ' Kurzhantel, Ellbogen eng ' }, { id: 'e2', name: 'Hammercurls', note: 42 }],
       workouts: [
         { id: 'w1', name: ' Arme ', emoji: '💪', exerciseIds: ['e1', 'gibtsnicht', 'e2', 'e1'], order: 1 },
         { id: 'w2', name: '', exerciseIds: [] },
@@ -345,5 +345,8 @@ describe('Backup mit Workouts (Format 12)', () => {
   })
   it('Satz behält sein Workout nur, wenn es das gibt', () => {
     expect(b.workoutSets.map((s) => s.workoutId ?? null)).toEqual(['w1', null])
+  })
+  it('Notiz zur Übung: Text bleibt (getrimmt), Unsinn fällt weg', () => {
+    expect(b.exercises.map((e) => e.note ?? null)).toEqual(['Kurzhantel, Ellbogen eng', null])
   })
 })

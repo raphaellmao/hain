@@ -105,6 +105,35 @@ const stored = await page.evaluate(async () => {
 })
 check('Gespeichert: Zeitraum = 1. Januar', stored?.period === `${new Date().getFullYear()}-01-01` && stored?.target === 1000 && stored?.unit === 'km', JSON.stringify(stored))
 
+// ── Vorausplanen (hängt vom Datum ab: Wochenende, letzte Monatswoche, Dezember) ──
+const ahead = await page.evaluate(async () => {
+  const { canPlanAhead, periodOf, shiftPeriod } = await import('/src/domain/periodGoals.ts')
+  const { logicalToday } = await import('/src/domain/dates.ts')
+  const t = logicalToday(new Date(), 0)
+  return Object.fromEntries(['woche', 'monat', 'jahr'].map((s) => [s, { can: canPlanAhead(s, t), next: shiftPeriod(s, periodOf(s, t), 1) }]))
+})
+for (const scope of ['woche', 'monat', 'jahr']) {
+  const shown = (await page.$(`[data-plan-ahead="${scope}"]`)) !== null
+  check(`Planungsblock ${scope}: ${ahead[scope].can ? 'sichtbar' : 'verborgen'}`, shown === ahead[scope].can)
+}
+const planScope = ['jahr', 'woche', 'monat'].find((s) => ahead[s].can)
+if (planScope) {
+  await page.evaluate((s) => document.querySelector(`[data-plan-ahead="${s}"] button[aria-label$="planen"]`).click(), planScope)
+  await sleep(400)
+  const head = await page.evaluate(() => document.querySelector('[role=dialog] h2')?.textContent ?? '')
+  check('Blatt „… für <nächster Zeitraum>“ ohne Zeitraum-Umschalter', head.includes(' für ') && (await page.$$('[role=dialog] [aria-label="Zeitraum"] button')).length === 0, head)
+  await fill('input[aria-label="Ziel"]', 'Vorausgeplant')
+  await tap('Ziel setzen')
+  await sleep(400)
+  const planned = await page.evaluate(async () => {
+    const { db } = await import('/src/db/schema.ts')
+    return (await db.periodGoals.toArray()).find((g) => g.title === 'Vorausgeplant')
+  })
+  check('Gespeichert für den nächsten Zeitraum', planned?.scope === planScope && planned?.period === ahead[planScope].next, JSON.stringify(planned))
+  check('Steht im Planungsblock, nicht bei den aktuellen', (await page.$(`[data-plan-ahead="${planScope}"] [data-upcoming-goal="Vorausgeplant"]`)) !== null && (await page.$('[data-period-goal="Vorausgeplant"]')) === null)
+  await shot('ziele-vorausplanen')
+} else console.log('     (heute ist kein Zeitraum zum Vorausplanen – übersprungen)')
+
 // Vorwoche mit offenem Ziel → übernehmen
 await page.evaluate(async () => {
   const { periodOf, shiftPeriod } = await import('/src/domain/periodGoals.ts')

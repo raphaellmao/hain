@@ -8,6 +8,7 @@ import type { DateStr } from './dates'
 import type { WorkoutSet } from './types'
 
 export const EXERCISE_NAME_MAX = 60
+export const EXERCISE_NOTE_MAX = 200
 export const MAX_WEIGHT = 1000
 export const MAX_REPS = 999
 export const WEIGHT_STEP = 2.5

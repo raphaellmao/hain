@@ -24,13 +24,52 @@ export const periodEnd = (scope: PeriodScope, period: DateStr): DateStr =>
   scope === 'woche' ? addDays(period, 6) : scope === 'monat' ? addDays(period, daysInMonth(period.slice(0, 7)) - 1) : `${period.slice(0, 4)}-12-31`
 
 /** Texte je Zeitraum */
-export const SCOPE_TEXT: Record<PeriodScope, { title: string; previous: string; goal: string; add: string; empty: string; question: string }> = {
-  woche: { title: 'Diese Woche', previous: 'Letzte Woche', goal: 'Wochenziel', add: 'Wochenziel hinzufügen', empty: 'Noch kein Wochenziel. Was willst du bis Sonntag schaffen?', question: 'Was willst du diese Woche schaffen?' },
-  monat: { title: 'Dieser Monat', previous: 'Letzter Monat', goal: 'Monatsziel', add: 'Monatsziel hinzufügen', empty: 'Noch kein Monatsziel. Was soll dieser Monat bringen?', question: 'Was willst du diesen Monat schaffen?' },
-  jahr: { title: 'Dieses Jahr', previous: 'Letztes Jahr', goal: 'Jahresziel', add: 'Jahresziel hinzufügen', empty: 'Noch kein Jahresziel. Was soll am 31. Dezember geschafft sein?', question: 'Was willst du dieses Jahr schaffen?' },
+export const SCOPE_TEXT: Record<PeriodScope, { title: string; previous: string; next: string; goal: string; add: string; empty: string; question: string; planHint: string }> = {
+  woche: {
+    title: 'Diese Woche',
+    previous: 'Letzte Woche',
+    next: 'Nächste Woche',
+    goal: 'Wochenziel',
+    add: 'Wochenziel hinzufügen',
+    empty: 'Noch kein Wochenziel. Was willst du bis Sonntag schaffen?',
+    question: 'Was willst du diese Woche schaffen?',
+    planHint: 'Wochenende ist Planungszeit: Was soll nächste Woche klappen?',
+  },
+  monat: {
+    title: 'Dieser Monat',
+    previous: 'Letzter Monat',
+    next: 'Nächster Monat',
+    goal: 'Monatsziel',
+    add: 'Monatsziel hinzufügen',
+    empty: 'Noch kein Monatsziel. Was soll dieser Monat bringen?',
+    question: 'Was willst du diesen Monat schaffen?',
+    planHint: 'Der Monat ist fast rum – leg schon fest, was der nächste bringen soll.',
+  },
+  jahr: {
+    title: 'Dieses Jahr',
+    previous: 'Letztes Jahr',
+    next: 'Nächstes Jahr',
+    goal: 'Jahresziel',
+    add: 'Jahresziel hinzufügen',
+    empty: 'Noch kein Jahresziel. Was soll am 31. Dezember geschafft sein?',
+    question: 'Was willst du dieses Jahr schaffen?',
+    planHint: 'Dezember: Zeit für die Jahresziele. Sie gelten ab dem 1. Januar.',
+  },
 }
 
 export const PERIOD_SCOPES: PeriodScope[] = ['woche', 'monat', 'jahr']
+
+/** Ab wie vielen Resttagen der nächste Zeitraum geplant werden kann (Wochenende, letzte Monatswoche, Dezember) */
+const PLAN_AHEAD_DAYS: Record<PeriodScope, number> = { woche: 2, monat: 7, jahr: 31 }
+
+/** Lässt sich der nächste Zeitraum schon planen? */
+export const canPlanAhead = (scope: PeriodScope, today: DateStr) => daysLeftIn(scope, periodOf(scope, today), today) <= PLAN_AHEAD_DAYS[scope]
+
+/** „KW 50“, „Januar 2027“, „2027“ – kurzer Name eines Zeitraums */
+export function periodName(scope: PeriodScope, period: DateStr): string {
+  if (scope === 'woche') return `KW ${isoWeek(period)}`
+  return periodLabel(scope, period)
+}
 
 /** Verbleibende Tage einschließlich heute */
 export const daysLeftIn = (scope: PeriodScope, period: DateStr, today: DateStr) => diffDays(today, periodEnd(scope, period)) + 1

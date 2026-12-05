@@ -17,6 +17,24 @@ const check = (name, ok, extra = '') => {
 const browser = await puppeteer.launch({ executablePath: EDGE, headless: 'new', userDataDir: mkdtempSync(join(tmpdir(), 'hain-gym-')), args: ['--no-first-run'] })
 const page = await browser.newPage()
 await page.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' })
+// Uhr vorspulbar machen (für den Tageswechsel bei offener App)
+await page.evaluateOnNewDocument(() => {
+  const RealDate = Date
+  let shift = 0
+  window.__spulen = (ms) => {
+    shift += ms
+  }
+  class SpulDate extends RealDate {
+    constructor(...a) {
+      if (a.length === 0) super(RealDate.now() + shift)
+      else super(...a)
+    }
+    static now() {
+      return RealDate.now() + shift
+    }
+  }
+  window.Date = SpulDate
+})
 const errors = []
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
 page.on('console', (m) => {
@@ -146,6 +164,15 @@ await tap('OK')
 await sleep(300)
 check('Umbenannt', (await body()).includes('Bankdrücken (Langhantel)'))
 
+// Notiz zur Übung
+await page.type('textarea[aria-label="Notiz zur Übung"]', 'Bank Stufe 3, Griff 2 Finger breiter')
+await sleep(1200)
+const note = await page.evaluate(async () => {
+  const { db } = await import('/src/db/schema.ts')
+  return (await db.exercises.toArray()).find((e) => e.name.startsWith('Bankdrücken'))?.note
+})
+check('Notiz gespeichert (beim Tippen)', note === 'Bank Stufe 3, Griff 2 Finger breiter', String(note))
+
 // ── Tag wechseln: Nachtragen ─────────────────────────────────────────────────────
 await page.goto(`${BASE}/#/training`, { waitUntil: 'networkidle0' })
 await sleep(500)
@@ -153,6 +180,22 @@ check('Letzte Trainings: der Tag vor 3 Tagen', (await page.$$('main section li')
 for (let i = 0; i < 3; i++) await tap('Tag davor')
 await sleep(300)
 check('Vor 3 Tagen: Nachtragen mit 3 Sätzen', (await body()).includes('Nachtragen') && (await rows('Bankdrücken (Langhantel)')).length === 3)
+check('Notiz steht auf der Trainingskarte', (await page.evaluate(() => document.querySelector('[data-exercise="Bankdrücken (Langhantel)"] [data-note]')?.textContent ?? '')).includes('Bank Stufe 3'))
+
+// ── Tageswechsel bei offener App: Training springt auf den neuen Tag ─────────────
+await page.goto(`${BASE}/#/training`, { waitUntil: 'networkidle0' })
+await sleep(500)
+// vom Nachtragen zurück auf heute (Tipp auf das Datum)
+await page.evaluate(() => document.querySelector('header button:not([aria-label])').click())
+await sleep(300)
+const dayBefore = await page.evaluate(() => document.querySelector('header button:not([aria-label])')?.textContent)
+await page.evaluate(() => {
+  window.__spulen(24 * 3_600_000)
+  document.dispatchEvent(new Event('visibilitychange'))
+})
+await sleep(600)
+const after = await page.evaluate(() => ({ head: document.querySelector('header p')?.textContent ?? '', day: document.querySelector('header button:not([aria-label])')?.textContent }))
+check('Nach Mitternacht: Training zeigt den neuen Tag, nicht „Nachtragen“', dayBefore === 'Heute' && after.day === 'Heute' && !after.head.includes('Nachtragen'), JSON.stringify({ dayBefore, ...after }))
 
 // ── Erfolg ───────────────────────────────────────────────────────────────────────
 await page.goto(`${BASE}/#/erfolge`, { waitUntil: 'networkidle0' })

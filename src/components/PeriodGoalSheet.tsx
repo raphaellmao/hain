@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { deletePeriodGoal, savePeriodGoal } from '../db/goalsRepo'
-import { PERIOD_SCOPES, PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodOf, SCOPE_TEXT } from '../domain/periodGoals'
+import { PERIOD_SCOPES, PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodName, periodOf, SCOPE_TEXT } from '../domain/periodGoals'
 import type { DateStr } from '../domain/dates'
 import type { PeriodGoal, PeriodScope } from '../domain/types'
 import { confirmDialog } from '../lib/confirm'
@@ -9,6 +9,8 @@ import { confirmDialog } from '../lib/confirm'
 export interface PeriodSheetState {
   scope: PeriodScope
   goal?: PeriodGoal
+  /** im Voraus planen: Ziel für diesen (künftigen) Zeitraum */
+  period?: DateStr
 }
 
 const EXAMPLES: Record<PeriodScope, string[]> = {
@@ -42,7 +44,7 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
     e.preventDefault()
     if (!valid) return
     await savePeriodGoal(
-      { title, scope, period: editing?.period ?? periodOf(scope, today), ...(counted ? { target: n, unit } : {}) },
+      { title, scope, period: editing?.period ?? state.period ?? periodOf(scope, today), ...(counted ? { target: n, unit } : {}) },
       editing?.id,
     )
     onClose()
@@ -75,9 +77,9 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
       }
     >
       <h2 id="period-title" className="text-[22px] font-bold leading-tight">
-        {editing ? 'Ziel bearbeiten' : SCOPE_TEXT[scope].goal}
+        {editing ? 'Ziel bearbeiten' : state.period ? `${SCOPE_TEXT[scope].goal} für ${periodName(scope, state.period)}` : SCOPE_TEXT[scope].goal}
       </h2>
-      {!editing && (
+      {!editing && !state.period && (
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1" role="group" aria-label="Zeitraum">
           {PERIOD_SCOPES.map((s) => (
             <button

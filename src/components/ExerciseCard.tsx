@@ -100,6 +100,14 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
           'Zum ersten Mal – leg los!'
         )}
       </p>
+      {exercise.note && (
+        <button type="button" onClick={() => navigate(paths.uebung(exercise.id))} className="mt-1 block w-full text-left text-[14px] leading-snug text-ink" data-note aria-label={`Notiz: ${exercise.note} (bearbeiten)`}>
+          <span aria-hidden className="mr-1">
+            📝
+          </span>
+          {exercise.note}
+        </button>
+      )}
       {current.length === 0 && progression && (
         <p className={`mt-2 rounded-2xl px-3 py-2 text-[14px] leading-snug ${progression.kind === 'halten' ? 'bg-surface-2' : 'bg-accent/12'}`} data-progression={progression.kind}>
           <span aria-hidden className="mr-1">

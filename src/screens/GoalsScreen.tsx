@@ -4,7 +4,7 @@ import { navigate, paths } from '../app/router'
 import { useBigGoals, usePeriodGoals, useToday } from '../db/hooks'
 import { carryOver, setPeriodAmount, setPeriodGoalDone } from '../db/goalsRepo'
 import { deadlineLabel, goalProgress, nextTask } from '../domain/bigGoals'
-import { amountLabel, daysLeftIn, goalsIn, isReached, isoWeek, PERIOD_SCOPES, periodLabel, periodOf, SCOPE_TEXT, shiftPeriod, tally } from '../domain/periodGoals'
+import { amountLabel, canPlanAhead, daysLeftIn, goalsIn, isReached, isoWeek, PERIOD_SCOPES, periodLabel, periodName, periodOf, SCOPE_TEXT, shiftPeriod, tally } from '../domain/periodGoals'
 import { formatMonthYear, type DateStr } from '../domain/dates'
 import type { BigGoal, PeriodGoal, PeriodScope } from '../domain/types'
 import { CheckCircle } from '../components/CheckCircle'
@@ -39,7 +39,7 @@ export function GoalsScreen() {
 
       <main className="px-safe flex flex-col gap-6">
         {PERIOD_SCOPES.map((scope) => (
-          <PeriodSection key={scope} scope={scope} today={today} goals={periodGoals} onEdit={(goal) => setSheet({ scope, goal })} onAdd={() => setSheet({ scope })} />
+          <PeriodSection key={scope} scope={scope} today={today} goals={periodGoals} onEdit={(goal) => setSheet({ scope, goal })} onAdd={() => setSheet({ scope })} onPlan={(period) => setSheet({ scope, period })} />
         ))}
 
         <section aria-labelledby="langfristig">
@@ -109,15 +109,19 @@ function SectionHead({ id, title, note, onAdd, addLabel }: { id: string; title: 
   )
 }
 
-function PeriodSection({ scope, today, goals, onEdit, onAdd }: {
+function PeriodSection({ scope, today, goals, onEdit, onAdd, onPlan }: {
   scope: PeriodScope
   today: DateStr
   goals: PeriodGoal[]
   onEdit: (g: PeriodGoal) => void
   onAdd: () => void
+  /** Ziel für den nächsten Zeitraum anlegen */
+  onPlan: (period: DateStr) => void
 }) {
   const period = periodOf(scope, today)
   const list = useMemo(() => goalsIn(goals, scope, period), [goals, scope, period])
+  const nextPeriod = shiftPeriod(scope, period, 1)
+  const upcoming = useMemo(() => goalsIn(goals, scope, nextPeriod), [goals, scope, nextPeriod])
   const prevPeriod = shiftPeriod(scope, period, -1)
   const prev = useMemo(() => goalsIn(goals, scope, prevPeriod), [goals, scope, prevPeriod])
   const t = tally(list)
@@ -167,6 +171,36 @@ function PeriodSection({ scope, today, goals, onEdit, onAdd }: {
             >
               {open.length === 1 ? 'Offenes übernehmen' : `${open.length} offene übernehmen`}
             </button>
+          )}
+        </div>
+      )}
+      {(canPlanAhead(scope, today) || upcoming.length > 0) && (
+        <div className="mt-2 rounded-2xl border border-dashed border-line px-3 pt-1 pb-2" data-plan-ahead={scope}>
+          <div className="flex min-h-10 items-center justify-between gap-2">
+            <p className="text-[14px] font-semibold">
+              {text.next} · <span className="font-medium text-muted">{periodName(scope, nextPeriod)}</span>
+            </p>
+            <button type="button" onClick={() => onPlan(nextPeriod)} aria-label={`Ziel für ${periodName(scope, nextPeriod)} planen`} className="h-9 shrink-0 rounded-xl px-2 text-[14px] font-semibold text-accent">
+              + Planen
+            </button>
+          </div>
+          {upcoming.length > 0 ? (
+            <ul className="flex flex-col">
+              {upcoming.map((g) => (
+                <li key={g.id}>
+                  <button type="button" onClick={() => onEdit(g)} className="flex min-h-9 w-full items-center justify-between gap-2 text-left text-[15px]" data-upcoming-goal={g.title}>
+                    <span className="truncate">{g.title}</span>
+                    {g.target !== undefined && (
+                      <span className="shrink-0 text-[13px] text-muted tabular-nums">
+                        {new Intl.NumberFormat('de-DE').format(g.target)} {g.unit}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pb-1 text-[13px] leading-snug text-muted">{text.planHint}</p>
           )}
         </div>
       )}

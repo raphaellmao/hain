@@ -22,6 +22,12 @@ export function TrainingScreen() {
   const sets = useWorkoutSets()
   const workouts = useWorkouts()
   const [day, setDay] = useState<DateStr>(today)
+  // Neuer Tag (App über Nacht im Speicher) → zurück auf heute, sonst landen die Sätze auf gestern
+  const [shownToday, setShownToday] = useState(today)
+  if (shownToday !== today) {
+    setShownToday(today)
+    setDay(today)
+  }
   /** Übungsauswahl offen – optional für ein bestimmtes Workout */
   const [picking, setPicking] = useState<{ workoutId?: string } | null>(null)
   /** Workout-Blatt offen: neu (ohne workout) oder bearbeiten */
@@ -55,6 +61,8 @@ export function TrainingScreen() {
     tick()
     startWorkout(day, w, dayIds)
   }
+  /** Übungen eines begonnenen Workouts, die heute (noch) fehlen – z. B. nachdem iOS die App beendet hat */
+  const missingOf = (w: Workout) => w.exerciseIds.filter((id) => !dayIds.includes(id) && exercises.some((e) => e.id === id))
 
   const isToday = day === today
   const volume = volumeOf(daySets)
@@ -108,7 +116,7 @@ export function TrainingScreen() {
                 </h2>
                 {g.workout && (
                   <span className="shrink-0 text-[13px] text-muted tabular-nums">
-                    {g.exercises.filter((e) => daySets.some((s) => s.exerciseId === e.id)).length} / {g.exercises.length} Übungen
+                    {g.exercises.filter((e) => daySets.some((s) => s.exerciseId === e.id)).length} / {g.exercises.length + missingOf(g.workout).length} Übungen
                   </span>
                 )}
               </div>
@@ -125,10 +133,18 @@ export function TrainingScreen() {
               />
             ))}
             {g.workout && (
-              <button type="button" onClick={() => setPicking({ workoutId: g.workout!.id })} className="flex h-11 items-center justify-center gap-1.5 rounded-2xl text-[15px] font-medium text-accent">
-                <IconPlus width={18} height={18} />
-                Übung zu {g.workout.name}
-              </button>
+              <div className="flex flex-wrap justify-center gap-x-4">
+                {missingOf(g.workout).length > 0 && (
+                  <button type="button" onClick={() => start(g.workout!)} className="flex h-11 items-center gap-1.5 text-[15px] font-medium text-accent" data-missing={missingOf(g.workout).length}>
+                    <IconPlus width={18} height={18} />
+                    Fehlende Übungen ({missingOf(g.workout).length})
+                  </button>
+                )}
+                <button type="button" onClick={() => setPicking({ workoutId: g.workout!.id })} className="flex h-11 items-center gap-1.5 text-[15px] font-medium text-accent">
+                  <IconPlus width={18} height={18} />
+                  Übung zu {g.workout.name}
+                </button>
+              </div>
             )}
           </section>
         ))}

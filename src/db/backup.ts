@@ -17,7 +17,7 @@ import { cleanReminders } from '../domain/todos'
 import { type Absence, type BigGoal, type Checkin, type DayEntry, type Exercise, type Habit, type Milestone, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS, isDensity } from '../domain/types'
 import { GOAL_TEXT_MAX, GOAL_TITLE_MAX, MAX_MILESTONES, MAX_TASKS_PER_MILESTONE, TASK_TITLE_MAX } from '../domain/bigGoals'
 import { PERIOD_TITLE_MAX, periodOf } from '../domain/periodGoals'
-import { EXERCISE_NAME_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
+import { EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
 import { MAX_WORKOUT_EXERCISES, WORKOUT_NAME_MAX } from '../domain/workouts'
 import { NOTE_MAX_LENGTH, TODO_MAX_LENGTH } from './repo'
 import { startOfWeek, toDateStr } from '../domain/dates'
@@ -384,6 +384,7 @@ function parseExercises(raw: unknown, now: number): Exercise[] {
       id: e.id,
       name,
       ...(e.bodyweight === true ? { bodyweight: true } : {}),
+      ...(str(e.note, EXERCISE_NOTE_MAX) ? { note: str(e.note, EXERCISE_NOTE_MAX) } : {}),
       order: num(e.order, out.length + 1),
       deleted: false,
       createdAt: num(e.createdAt, now),

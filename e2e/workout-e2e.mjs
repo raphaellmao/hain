@@ -133,11 +133,26 @@ g = await groups()
 check('Einzelne Übung unter „Einzelne Übungen“', g.length === 2 && g[1].name === '' && g[1].head === 'Einzelne Übungen' && g[1].cards.join() === 'Klimmzüge', JSON.stringify(g))
 await shot('workout-training')
 
-// Neu laden: was einen Satz hat, bleibt unter seiner Überschrift
+// Neu laden (wie wenn iOS die App beendet): das begonnene Workout bleibt komplett
 await page.reload({ waitUntil: 'networkidle0' })
 await sleep(500)
 g = await groups()
-check('Nach dem Neuladen: Arme mit Hammercurls', g.length === 1 && g[0].name === 'Arme' && g[0].cards.join() === 'Hammercurls', JSON.stringify(g))
+check(
+  'Nach dem Neuladen: alles noch da (Arme ohne die ausgelassene, Klimmzüge einzeln)',
+  g.length === 2 && g[0].cards.join() === 'Hammercurls,Bizepscurls,Trizepsdrücken' && g[1].cards.join() === 'Klimmzüge',
+  JSON.stringify(g),
+)
+check('Ausgelassene Übung als „Fehlende Übungen (1)“ zurückholbar', (await page.$('[data-workout-group="Arme"] [data-missing="1"]')) !== null)
+
+// Ohne gemerkte Liste (älterer Stand): nur die Übung mit Satz – „Fehlende Übungen“ holt den Rest
+await page.evaluate(() => localStorage.removeItem('hain.training.offen'))
+await page.reload({ waitUntil: 'networkidle0' })
+await sleep(500)
+g = await groups()
+check('Ohne Liste: Arme nur mit Hammercurls, Zähler 1 / 4', g.length === 1 && g[0].cards.join() === 'Hammercurls' && (await body()).includes('1 / 4 Übungen'), JSON.stringify(g))
+await tap('Fehlende Übungen (3)', '[data-workout-group="Arme"] button')
+g = await groups()
+check('„Fehlende Übungen (3)“ holt den Rest in Reihenfolge', g[0]?.cards.join() === 'Hammercurls,Bizepscurls,Trizepsdrücken,Kickbacks', JSON.stringify(g))
 
 // ── Bearbeiten und löschen ───────────────────────────────────────────────────────
 await tap('Arme bearbeiten')

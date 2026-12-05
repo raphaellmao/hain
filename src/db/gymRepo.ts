@@ -3,7 +3,7 @@
  */
 import { db } from './schema'
 import type { DateStr } from '../domain/dates'
-import { EXERCISE_NAME_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
+import { EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
 import { MAX_WORKOUT_EXERCISES, WORKOUT_NAME_MAX } from '../domain/workouts'
 import type { Exercise, Workout, WorkoutSet } from '../domain/types'
 
@@ -31,11 +31,14 @@ export async function createExercise(name: string, bodyweight = false): Promise<
   return ex.id
 }
 
-export async function updateExercise(id: string, patch: { name?: string; bodyweight?: boolean }): Promise<void> {
+export async function updateExercise(id: string, patch: { name?: string; bodyweight?: boolean; note?: string }): Promise<void> {
   const name = patch.name?.trim().replace(/\s+/g, ' ').slice(0, EXERCISE_NAME_MAX)
+  const note = patch.note?.trim().slice(0, EXERCISE_NOTE_MAX)
   await db.exercises.update(id, {
     ...(name ? { name } : {}),
     ...(patch.bodyweight !== undefined ? { bodyweight: patch.bodyweight || undefined } : {}),
+    // leere Notiz = keine Notiz
+    ...(patch.note !== undefined ? { note: note || undefined } : {}),
     updatedAt: Date.now(),
   })
 }

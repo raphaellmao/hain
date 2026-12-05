@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { goBack, navigate, paths } from '../app/router'
 import { useExercises, useToday, useWorkoutSets } from '../db/hooks'
 import { deleteExercise, updateExercise } from '../db/gymRepo'
-import { bestSet, e1rm, EXERCISE_NAME_MAX, formatNum, formatSet, formatWeight, recordsOf, sessionsOf, volumeOf, type Session } from '../domain/gym'
+import { bestSet, e1rm, EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX, formatNum, formatSet, formatWeight, recordsOf, sessionsOf, volumeOf, type Session } from '../domain/gym'
 import { formatDayMonth, formatWeekdayShort } from '../domain/dates'
 import { IconChevronLeft } from '../components/icons'
 import { confirmDialog } from '../lib/confirm'
@@ -66,6 +66,8 @@ export function ExerciseScreen({ id }: { id: string }) {
       </header>
 
       <main className="px-safe mt-4 flex flex-col gap-4">
+        <ExerciseNote key={exercise.id} id={exercise.id} note={exercise.note ?? ''} />
+
         {sessions.length > 0 && (
           <div className="grid grid-cols-2 gap-2" data-records>
             {bw ? (
@@ -117,6 +119,47 @@ export function ExerciseScreen({ id }: { id: string }) {
         </button>
       </main>
     </div>
+  )
+}
+
+/** Eigene Notiz zur Übung – speichert beim Tippen (kurz verzögert) und beim Verlassen des Feldes */
+function ExerciseNote({ id, note }: { id: string; note: string }) {
+  const [text, setText] = useState(note)
+  const saved = useRef(note)
+  const textRef = useRef(text)
+  textRef.current = text
+
+  const save = (v: string) => {
+    if (v.trim() === saved.current.trim()) return
+    saved.current = v
+    void updateExercise(id, { note: v })
+  }
+  useEffect(() => {
+    const t = setTimeout(() => save(text), 700)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
+  // Beim Verlassen der Seite nichts verlieren
+  useEffect(
+    () => () => save(textRef.current),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+
+  return (
+    <label className="block rounded-2xl bg-surface px-4 py-3">
+      <span className="text-[13px] font-semibold tracking-wide text-muted uppercase">📝 Notiz</span>
+      <textarea
+        value={text}
+        maxLength={EXERCISE_NOTE_MAX}
+        rows={2}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => save(text)}
+        placeholder="z. B. Sitzhöhe 4, enger Griff, Ellbogen eng am Körper"
+        aria-label="Notiz zur Übung"
+        className="mt-1 block w-full resize-none bg-transparent text-[16px] leading-snug outline-none placeholder:text-muted"
+      />
+    </label>
   )
 }
 

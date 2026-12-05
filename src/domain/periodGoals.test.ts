@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountLabel, daysLeftIn, isReached, isoWeek, perfectPeriods, periodEnd, periodLabel, periodOf, shiftPeriod } from './periodGoals'
+import { amountLabel, canPlanAhead, daysLeftIn, isReached, isoWeek, perfectPeriods, periodEnd, periodLabel, periodName, periodOf, shiftPeriod } from './periodGoals'
 import type { PeriodGoal } from './types'
 
 const goal = (p: Partial<PeriodGoal>): PeriodGoal => ({
@@ -43,6 +43,20 @@ describe('Zeiträume', () => {
     expect(periodEnd('jahr', '2026-01-01')).toBe('2026-12-31')
     expect(daysLeftIn('jahr', '2026-01-01', '2026-12-05')).toBe(27)
     expect(daysLeftIn('jahr', '2028-01-01', '2028-01-01')).toBe(366)
+  })
+
+  it('Vorausplanen: Wochenende, letzte Monatswoche, Dezember', () => {
+    // 2026-12-05 ist ein Samstag, 2026-12-04 ein Freitag
+    expect(canPlanAhead('woche', '2026-12-05')).toBe(true)
+    expect(canPlanAhead('woche', '2026-12-06')).toBe(true)
+    expect(canPlanAhead('woche', '2026-12-04')).toBe(false)
+    expect(canPlanAhead('monat', '2026-12-25')).toBe(true)
+    expect(canPlanAhead('monat', '2026-12-24')).toBe(false)
+    expect(canPlanAhead('jahr', '2026-12-01')).toBe(true)
+    expect(canPlanAhead('jahr', '2026-11-30')).toBe(false)
+    expect(periodName('woche', '2026-12-07')).toBe('KW 50')
+    expect(periodName('monat', '2027-01-01')).toBe('Januar 2027')
+    expect(periodName('jahr', '2027-01-01')).toBe('2027')
   })
 })
 

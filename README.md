@@ -459,6 +459,8 @@ Reiter „Ziele“ (`#/ziele`):
   „Laufen 60 km“). Mit +/− hochzählen oder abhaken. Am Ende des Zeitraums zeigt die
   Seite die Bilanz des Vorzeitraums (Woche, Monat, Jahr); „Offenes übernehmen“ trägt Unerledigtes
   in den neuen Zeitraum. Gespeichert wird je Ziel der Zeitraum (Montag, Monatserster bzw. 1. Januar).
+  Vorausplanen (`canPlanAhead`): am Wochenende die nächste Woche, in der letzten Monatswoche den
+  nächsten Monat, im Dezember das nächste Jahr – die Ziele werden zum Beginn von selbst aktuell.
 - **Große Ziele** – Ziel, Warum, Bis wann, Ausgangslage, Zeit pro Woche. Danach
   entsteht mit Claude ein Plan aus Etappen und kleinen Aufträgen:
   1. Hain baut die Anfrage (`buildPlanPrompt` in `domain/bigGoals.ts`) und gibt sie über
@@ -486,7 +488,10 @@ Trainings. Vergangene Tage lassen sich nachtragen.
 Übungen sortieren, eigene dazutippen. „Starten“ holt alle Übungen des Workouts unter seiner
 Überschrift ins Training; jeder Satz merkt sich sein Workout (`WorkoutSet.workoutId`), daher
 bleibt die Einteilung auch in „Letzte Trainings“ erhalten. Gruppierung in `domain/workouts.ts`
-(`dayGroups`). Workout löschen lässt Übungen und Sätze stehen.
+(`dayGroups`). Workout löschen lässt Übungen und Sätze stehen. Begonnene, noch leere Übungen
+merkt sich `lib/trainingPending.ts` im localStorage (übersteht, dass iOS die App beendet);
+fehlt trotzdem etwas, holt „Fehlende Übungen“ den Rest des Workouts. Jede Übung kann eine
+**Notiz** haben (Sitzeinstellung, Griff), die auf der Trainingskarte steht.
 
 **Progression** (`progressionFor` in `domain/gym.ts`): Hat beim letzten Training jeder Satz
 mit dem Arbeitsgewicht die Wiederholungen des ersten erreicht, schlägt die Karte mehr Gewicht

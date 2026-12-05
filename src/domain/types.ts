@@ -244,6 +244,8 @@ export interface Exercise {
   name: string
   /** mit Körpergewicht: Gewicht ist Zusatzgewicht, 0 = ohne */
   bodyweight?: boolean
+  /** eigene Notiz: Sitzeinstellung, Griff, Ausführung … */
+  note?: string
   order: number
   deleted: boolean
   createdAt: number
