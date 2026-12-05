@@ -214,14 +214,14 @@ export interface BigGoal {
   updatedAt: number
 }
 
-export type PeriodScope = 'woche' | 'monat'
+export type PeriodScope = 'woche' | 'monat' | 'jahr'
 
 /** Ziel für eine Woche oder einen Monat (Logik: periodGoals.ts) */
 export interface PeriodGoal {
   id: string
   title: string
   scope: PeriodScope
-  /** woche: der Montag · monat: der Monatserste */
+  /** woche: der Montag · monat: der Monatserste · jahr: der 1. Januar */
   period: DateStr
   /** Mit Zahl („3 × Gym“): erreicht, sobald `amount` sie erreicht; ohne: abhaken */
   target?: number
@@ -250,6 +250,18 @@ export interface Exercise {
   updatedAt: number
 }
 
+/** Workout: benannte Gruppe von Übungen („Arme“, „Brust“) in fester Reihenfolge */
+export interface Workout {
+  id: string
+  name: string
+  emoji: string
+  exerciseIds: string[]
+  order: number
+  deleted: boolean
+  createdAt: number
+  updatedAt: number
+}
+
 /** Ein Satz: Gewicht × Wiederholungen an einem Tag */
 export interface WorkoutSet {
   id: string
@@ -258,6 +270,8 @@ export interface WorkoutSet {
   /** in kg */
   weight: number
   reps: number
+  /** im Rahmen welches Workouts eingetragen (für die Überschrift im Tagebuch) */
+  workoutId?: string
   deleted: boolean
   createdAt: number
   updatedAt: number

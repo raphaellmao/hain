@@ -451,14 +451,14 @@ ganz normale Gewohnheit.
 Sechs Reiter: **Heute · To-dos · Ziele · Training · Garten · Erfolge** (auch per Wischen).
 Die Einstellungen sitzen hinter dem Zahnrad oben rechts auf „Heute“ und „Erfolge“.
 
-## Ziele: Woche, Monat, langfristig
+## Ziele: Woche, Monat, Jahr, langfristig
 
 Reiter „Ziele“ (`#/ziele`):
 
-- **Wochen- und Monatsziele** – frei formuliert, wahlweise mit Zahl („Gym 3 Mal“,
+- **Wochen-, Monats- und Jahresziele** – frei formuliert, wahlweise mit Zahl („Gym 3 Mal“,
   „Laufen 60 km“). Mit +/− hochzählen oder abhaken. Am Ende des Zeitraums zeigt die
-  Seite die Bilanz der Vorwoche/des Vormonats; „Offenes übernehmen“ trägt Unerledigtes
-  in den neuen Zeitraum. Gespeichert wird je Ziel der Zeitraum (Montag bzw. Monatserster).
+  Seite die Bilanz des Vorzeitraums (Woche, Monat, Jahr); „Offenes übernehmen“ trägt Unerledigtes
+  in den neuen Zeitraum. Gespeichert wird je Ziel der Zeitraum (Montag, Monatserster bzw. 1. Januar).
 - **Große Ziele** – Ziel, Warum, Bis wann, Ausgangslage, Zeit pro Woche. Danach
   entsteht mit Claude ein Plan aus Etappen und kleinen Aufträgen:
   1. Hain baut die Anfrage (`buildPlanPrompt` in `domain/bigGoals.ts`) und gibt sie über
@@ -482,8 +482,14 @@ Training; 🏆 markiert einen neuen Bestwert. Übungen mit Körpergewicht (Klimm
 zählen Zusatzgewicht. Pro Übung (`#/uebung/:id`): Bestwerte, Verlaufskurve, alle
 Trainings. Vergangene Tage lassen sich nachtragen.
 
-Datenbank-Version 7 (Tabellen `bigGoals`, `periodGoals`, `exercises`, `workoutSets`),
-Backup-Format 11 – ältere Backups bleiben lesbar.
+**Workouts** (z. B. „💪 Arme“ mit vier Übungen, „🛡️ Brust“): anlegen aus Vorlage oder frei,
+Übungen sortieren, eigene dazutippen. „Starten“ holt alle Übungen des Workouts unter seiner
+Überschrift ins Training; jeder Satz merkt sich sein Workout (`WorkoutSet.workoutId`), daher
+bleibt die Einteilung auch in „Letzte Trainings“ erhalten. Gruppierung in `domain/workouts.ts`
+(`dayGroups`). Workout löschen lässt Übungen und Sätze stehen.
+
+Datenbank-Version 8 (Tabellen `bigGoals`, `periodGoals`, `exercises`, `workoutSets`, `workouts`),
+Backup-Format 12 – ältere Backups bleiben lesbar.
 
 ## Teilen
 

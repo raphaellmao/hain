@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { deletePeriodGoal, savePeriodGoal } from '../db/goalsRepo'
-import { PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodOf } from '../domain/periodGoals'
+import { PERIOD_SCOPES, PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodOf, SCOPE_TEXT } from '../domain/periodGoals'
 import type { DateStr } from '../domain/dates'
 import type { PeriodGoal, PeriodScope } from '../domain/types'
 import { confirmDialog } from '../lib/confirm'
@@ -14,13 +14,14 @@ export interface PeriodSheetState {
 const EXAMPLES: Record<PeriodScope, string[]> = {
   woche: ['3 × Gym', 'Steuererklärung abschicken', '2 × laufen', 'Ein Kapitel lesen'],
   monat: ['12 × Training', '100 km laufen', 'Ein Buch lesen', '200 € sparen'],
+  jahr: ['150 × Training', '1000 km laufen', '12 Bücher lesen', '3000 € sparen', 'Halbmarathon laufen'],
 }
 
 /** „3 × Gym“ → Zahl 3, Titel „Gym“ (nur als Vorschlag beim Antippen eines Beispiels) */
 function splitExample(text: string): { title: string; target?: number; unit?: string } {
   const times = /^(\d+)\s*×\s*(.+)$/.exec(text)
   if (times) return { title: times[2], target: Number(times[1]), unit: 'Mal' }
-  const amount = /^(\d+)\s*(km|€)\s+(.+)$/.exec(text)
+  const amount = /^(\d+)\s*(km|€|Bücher)\s+(.+)$/.exec(text)
   if (amount) return { title: text, target: Number(amount[1]), unit: amount[2] }
   return { title: text }
 }
@@ -74,11 +75,11 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
       }
     >
       <h2 id="period-title" className="text-[22px] font-bold leading-tight">
-        {editing ? 'Ziel bearbeiten' : scope === 'woche' ? 'Wochenziel' : 'Monatsziel'}
+        {editing ? 'Ziel bearbeiten' : SCOPE_TEXT[scope].goal}
       </h2>
       {!editing && (
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1" role="group" aria-label="Zeitraum">
-          {(['woche', 'monat'] as const).map((s) => (
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1" role="group" aria-label="Zeitraum">
+          {PERIOD_SCOPES.map((s) => (
             <button
               key={s}
               type="button"
@@ -86,7 +87,7 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
               onClick={() => setScope(s)}
               className={`h-10 rounded-xl text-[15px] font-medium ${scope === s ? 'bg-surface shadow-sm' : 'text-muted'}`}
             >
-              {s === 'woche' ? 'Diese Woche' : 'Dieser Monat'}
+              {SCOPE_TEXT[s].title}
             </button>
           ))}
         </div>
@@ -96,7 +97,7 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
         value={title}
         maxLength={PERIOD_TITLE_MAX}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={scope === 'woche' ? 'Was willst du diese Woche schaffen?' : 'Was willst du diesen Monat schaffen?'}
+        placeholder={SCOPE_TEXT[scope].question}
         aria-label="Ziel"
         className="mt-3 h-12 w-full rounded-2xl bg-surface-2 px-4 text-[16px] outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
       />

@@ -15,7 +15,16 @@ const dayLabel = (d: DateStr, today: DateStr) => (d === today ? 'heute' : `${for
  * Eine Übung an einem Trainingstag: was letztes Mal ging, die Sätze von heute
  * mit dem Vergleich Satz für Satz, und die Eingabe für den nächsten Satz.
  */
-export function ExerciseCard({ exercise, day, today, sessions }: { exercise: Exercise; day: DateStr; today: DateStr; sessions: Session[] }) {
+export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemove }: {
+  exercise: Exercise
+  day: DateStr
+  today: DateStr
+  sessions: Session[]
+  /** Sätze gehören zu diesem Workout (Überschrift im Tagebuch) */
+  workoutId?: string
+  /** solange noch kein Satz steht: Übung heute auslassen */
+  onRemove?: () => void
+}) {
   const bw = !!exercise.bodyweight
   const current = useMemo(() => sessions.find((s) => s.date === day)?.sets ?? [], [sessions, day])
   const prev = useMemo(() => previousSession(sessions, day), [sessions, day])
@@ -38,7 +47,7 @@ export function ExerciseCard({ exercise, day, today, sessions }: { exercise: Exe
   async function save() {
     if (w === null || !valid) return
     tick()
-    const set = await addSet(exercise.id, day, w, reps)
+    const set = await addSet(exercise.id, day, w, reps, workoutId)
     const all: Session[] = sessions.some((s) => s.date === day)
       ? sessions.map((s) => (s.date === day ? { ...s, sets: [...s.sets, set] } : s))
       : [{ date: day, sets: [set] }, ...sessions].sort((a, b) => b.date.localeCompare(a.date))
@@ -56,7 +65,7 @@ export function ExerciseCard({ exercise, day, today, sessions }: { exercise: Exe
   return (
     <section className="rounded-3xl bg-surface p-4" aria-label={exercise.name} data-exercise={exercise.name}>
       <button type="button" onClick={() => navigate(paths.uebung(exercise.id))} className="-my-1 flex w-full items-center justify-between gap-2 py-1 text-left">
-        <h2 className="min-w-0 truncate text-[18px] font-semibold">{exercise.name}</h2>
+        <h3 className="min-w-0 truncate text-[18px] font-semibold">{exercise.name}</h3>
         <span className="flex shrink-0 items-center text-[14px] font-medium text-accent">
           Verlauf
           <IconChevronRight width={18} height={18} />
@@ -71,6 +80,11 @@ export function ExerciseCard({ exercise, day, today, sessions }: { exercise: Exe
           'Zum ersten Mal – leg los!'
         )}
       </p>
+      {current.length === 0 && onRemove && (
+        <button type="button" onClick={onRemove} className="mt-1 h-9 text-[14px] font-medium text-muted underline-offset-2 hover:underline">
+          Heute auslassen
+        </button>
+      )}
 
       {current.length > 0 && (
         <ol className="mt-3 flex flex-col gap-1">

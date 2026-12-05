@@ -30,6 +30,14 @@ export const EXERCISE_PRESETS: { name: string; bodyweight?: boolean }[] = [
   { name: 'Seitheben' },
   { name: 'Ausfallschritte' },
   { name: 'Wadenheben' },
+  { name: 'Butterfly' },
+  { name: 'Hammercurls' },
+  { name: 'French Press' },
+  { name: 'Face Pulls' },
+  { name: 'Reverse Flys' },
+  { name: 'Beinstrecker' },
+  { name: 'Beinbeuger' },
+  { name: 'Crunches', bodyweight: true },
 ]
 
 /** Geschätztes Maximum für eine Wiederholung (Epley) */

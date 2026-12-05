@@ -1,6 +1,6 @@
 /**
- * Wochen- und Monatsziele: frei formuliert, abhaken oder mit Zahl („3 × Gym“).
- * Eine Woche beginnt am Montag, ein Monat am Ersten – `period` ist dieser Tag.
+ * Wochen-, Monats- und Jahresziele: frei formuliert, abhaken oder mit Zahl („3 × Gym“).
+ * Eine Woche beginnt am Montag, ein Monat am Ersten, ein Jahr am 1. Januar – `period` ist dieser Tag.
  */
 import { addDays, daysInMonth, diffDays, formatMonthYear, shiftMonth, startOfWeek, type DateStr } from './dates'
 import type { PeriodGoal, PeriodScope } from './types'
@@ -9,14 +9,28 @@ export const PERIOD_TITLE_MAX = 120
 export const PERIOD_UNIT_SUGGESTIONS = ['Mal', 'km', 'Seiten', 'Trainings', 'Stunden', 'Bücher', '€']
 
 /** Beginn der Woche bzw. des Monats, in dem `day` liegt */
-export const periodOf = (scope: PeriodScope, day: DateStr): DateStr => (scope === 'woche' ? startOfWeek(day) : `${day.slice(0, 7)}-01`)
+export const periodOf = (scope: PeriodScope, day: DateStr): DateStr =>
+  scope === 'woche' ? startOfWeek(day) : scope === 'monat' ? `${day.slice(0, 7)}-01` : `${day.slice(0, 4)}-01-01`
 
 export const shiftPeriod = (scope: PeriodScope, period: DateStr, n: number): DateStr =>
-  scope === 'woche' ? addDays(period, 7 * n) : `${shiftMonth(period.slice(0, 7), n)}-01`
+  scope === 'woche'
+    ? addDays(period, 7 * n)
+    : scope === 'monat'
+      ? `${shiftMonth(period.slice(0, 7), n)}-01`
+      : `${String(Number(period.slice(0, 4)) + n).padStart(4, '0')}-01-01`
 
-/** Letzter Tag der Woche bzw. des Monats */
+/** Letzter Tag der Woche, des Monats bzw. des Jahres */
 export const periodEnd = (scope: PeriodScope, period: DateStr): DateStr =>
-  scope === 'woche' ? addDays(period, 6) : addDays(period, daysInMonth(period.slice(0, 7)) - 1)
+  scope === 'woche' ? addDays(period, 6) : scope === 'monat' ? addDays(period, daysInMonth(period.slice(0, 7)) - 1) : `${period.slice(0, 4)}-12-31`
+
+/** Texte je Zeitraum */
+export const SCOPE_TEXT: Record<PeriodScope, { title: string; previous: string; goal: string; add: string; empty: string; question: string }> = {
+  woche: { title: 'Diese Woche', previous: 'Letzte Woche', goal: 'Wochenziel', add: 'Wochenziel hinzufügen', empty: 'Noch kein Wochenziel. Was willst du bis Sonntag schaffen?', question: 'Was willst du diese Woche schaffen?' },
+  monat: { title: 'Dieser Monat', previous: 'Letzter Monat', goal: 'Monatsziel', add: 'Monatsziel hinzufügen', empty: 'Noch kein Monatsziel. Was soll dieser Monat bringen?', question: 'Was willst du diesen Monat schaffen?' },
+  jahr: { title: 'Dieses Jahr', previous: 'Letztes Jahr', goal: 'Jahresziel', add: 'Jahresziel hinzufügen', empty: 'Noch kein Jahresziel. Was soll am 31. Dezember geschafft sein?', question: 'Was willst du dieses Jahr schaffen?' },
+}
+
+export const PERIOD_SCOPES: PeriodScope[] = ['woche', 'monat', 'jahr']
 
 /** Verbleibende Tage einschließlich heute */
 export const daysLeftIn = (scope: PeriodScope, period: DateStr, today: DateStr) => diffDays(today, periodEnd(scope, period)) + 1
@@ -33,8 +47,9 @@ export function isoWeek(day: DateStr): number {
 
 const fmtShort = (d: DateStr) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`
 
-/** „KW 49 · 30.11.–6.12.“ bzw. „Dezember 2026“ */
+/** „KW 49 · 30.11.–6.12.“, „Dezember 2026“ bzw. „2026“ */
 export function periodLabel(scope: PeriodScope, period: DateStr): string {
+  if (scope === 'jahr') return period.slice(0, 4)
   if (scope === 'monat') return formatMonthYear(period)
   return `KW ${isoWeek(period)} · ${fmtShort(period)}–${fmtShort(periodEnd('woche', period))}`
 }

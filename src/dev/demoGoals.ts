@@ -5,7 +5,7 @@
 import { db } from '../db/schema'
 import { addDays, startOfWeek, type DateStr } from '../domain/dates'
 import { periodOf } from '../domain/periodGoals'
-import type { BigGoal, Exercise, PeriodGoal, WorkoutSet } from '../domain/types'
+import type { BigGoal, Exercise, PeriodGoal, Workout, WorkoutSet } from '../domain/types'
 
 export async function hainDemoGoals(today: DateStr) {
   const now = Date.now()
@@ -48,10 +48,15 @@ export async function hainDemoGoals(today: DateStr) {
     { id: 'demo-ex2', name: 'Kniebeugen', order: 2, ...base },
     { id: 'demo-ex3', name: 'Klimmzüge', bodyweight: true, order: 3, ...base },
   ]
+  const workouts: Workout[] = [
+    { id: 'demo-wo1', name: 'Oberkörper', emoji: '💪', exerciseIds: ['demo-ex1', 'demo-ex3'], order: 1, ...base },
+    { id: 'demo-wo2', name: 'Beine', emoji: '🦵', exerciseIds: ['demo-ex2'], order: 2, ...base },
+  ]
+  const workoutOf: Record<string, string> = { 'demo-ex1': 'demo-wo1', 'demo-ex3': 'demo-wo1', 'demo-ex2': 'demo-wo2' }
   const sets: WorkoutSet[] = []
   let n = 0
   const add = (exerciseId: string, date: DateStr, weight: number, reps: number) =>
-    sets.push({ id: `demo-set-${++n}`, exerciseId, date, weight, reps, deleted: false, createdAt: now - 1e9 + n * 1000, updatedAt: now })
+    sets.push({ id: `demo-set-${++n}`, exerciseId, date, weight, reps, workoutId: workoutOf[exerciseId], deleted: false, createdAt: now - 1e9 + n * 1000, updatedAt: now })
   // Vier Trainings, langsam stärker – das letzte vor drei Tagen
   const days = [21, 14, 7, 3].map((d) => addDays(startOfWeek(today) === today ? addDays(today, -1) : today, -d))
   days.forEach((d, i) => {
@@ -60,10 +65,11 @@ export async function hainDemoGoals(today: DateStr) {
     for (let s = 0; s < 3; s++) add('demo-ex3', d, 0, 6 + i - (s === 2 ? 1 : 0))
   })
 
-  await db.transaction('rw', [db.bigGoals, db.periodGoals, db.exercises, db.workoutSets], async () => {
+  await db.transaction('rw', [db.bigGoals, db.periodGoals, db.exercises, db.workoutSets, db.workouts], async () => {
     if (!(await db.bigGoals.get(goal.id))) await db.bigGoals.put(goal)
     for (const g of periodGoals) if (!(await db.periodGoals.get(g.id))) await db.periodGoals.put(g)
     for (const e of exercises) if (!(await db.exercises.get(e.id))) await db.exercises.put(e)
     for (const s of sets) if (!(await db.workoutSets.get(s.id))) await db.workoutSets.put(s)
+    for (const w of workouts) if (!(await db.workouts.get(w.id))) await db.workouts.put(w)
   })
 }

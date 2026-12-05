@@ -2,7 +2,7 @@
  * Erfolge aus den aktuellen Daten berechnen und neu freigeschaltete melden.
  */
 import { useEffect, useMemo } from 'react'
-import { doneFor, excusedSet, excusesFor, useAllHabits, useBigGoals, useDoneMap, useExcuseMap, useMeta, useMoodMap, useNoteCount, usePeriodGoals, useRoutines, useSettings, useTickStats, useToday, useWorkoutSets } from '../db/hooks'
+import { doneFor, excusedSet, excusesFor, useAllHabits, useBigGoals, useDoneMap, useExcuseMap, useMeta, useMoodMap, useNoteCount, usePeriodGoals, useRoutines, useSettings, useTickStats, useToday, useWorkoutSets, useWorkouts } from '../db/hooks'
 import { TIERS, computeAchievements, type Achievement } from '../domain/achievements'
 import { summarize } from '../domain/summary'
 import { showToast } from '../lib/toast'
@@ -22,16 +22,17 @@ export function useAchievements(): Achievement[] | undefined {
   const bigGoals = useBigGoals()
   const periodGoals = usePeriodGoals()
   const workoutSets = useWorkoutSets()
+  const workouts = useWorkouts()
 
   return useMemo(() => {
-    if (!habits || !doneMap || !excuseMap || notes === undefined || lastBackupAt === undefined || !ticks || !routines || !moods || !bigGoals || !periodGoals || !workoutSets) return undefined
+    if (!habits || !doneMap || !excuseMap || notes === undefined || lastBackupAt === undefined || !ticks || !routines || !moods || !bigGoals || !periodGoals || !workoutSets || !workouts) return undefined
     const items = habits.map((habit) => {
       const done = doneFor(doneMap, habit.id)
       const excused = excusedSet(excusesFor(excuseMap, habit.id))
       return { habit, done, excused, summary: summarize(habit, done, today, excused) }
     })
-    return computeAchievements({ items, today, notes, backedUp: !!lastBackupAt, ticks, routines, moods: moods.size, bigGoals, periodGoals, workoutSets })
-  }, [habits, doneMap, excuseMap, notes, lastBackupAt, ticks, today, routines, moods, bigGoals, periodGoals, workoutSets])
+    return computeAchievements({ items, today, notes, backedUp: !!lastBackupAt, ticks, routines, moods: moods.size, bigGoals, periodGoals, workoutSets, workouts })
+  }, [habits, doneMap, excuseMap, notes, lastBackupAt, ticks, today, routines, moods, bigGoals, periodGoals, workoutSets, workouts])
 }
 
 // v2: mit dem großen Abzeichen-Update neu – sonst kämen alle neuen auf einmal

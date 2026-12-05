@@ -13,7 +13,7 @@ import { shadowJourney } from './shadow'
 import { combineMonthly, monthlyRates, successRate, totalDone } from './stats'
 import { SPECIES_KEYS, isFutureSpecies, speciesOf } from './species'
 import type { HabitSummary } from './summary'
-import type { BigGoal, DoneSet, Habit, PeriodGoal, Routine, WorkoutSet } from './types'
+import type { BigGoal, DoneSet, Habit, PeriodGoal, Routine, Workout, WorkoutSet } from './types'
 import { goalProgress, milestoneDone } from './bigGoals'
 import { perfectPeriods } from './periodGoals'
 import { countRecords, trainingDays } from './gym'
@@ -87,6 +87,7 @@ interface Context {
   bigGoals?: BigGoal[]
   periodGoals?: PeriodGoal[]
   workoutSets?: WorkoutSet[]
+  workouts?: Workout[]
 }
 
 const maxOf = (xs: number[]) => (xs.length ? Math.max(...xs) : 0)
@@ -308,6 +309,8 @@ export function computeAchievements(ctx: Context): Achievement[] {
   a('gipfelstuermer', '🦅', 'Gipfelstürmer', 'Drei große Ziele erreicht.', 'ziele', 'legendaer', reachedBig, 3)
   a('volltreffer', '🎯', 'Volltreffer', 'In einer Woche alle Wochenziele erreicht (mindestens zwei).', 'ziele', 'silber', perfectPeriods(ctx.periodGoals ?? [], 'woche'), 1)
   a('monat-gemeistert', '🗓️', 'Monat gemeistert', 'In einem Monat alle Monatsziele erreicht (mindestens zwei).', 'ziele', 'gold', perfectPeriods(ctx.periodGoals ?? [], 'monat'), 1)
+  a('jahr-gemeistert', '🎆', 'Jahr gemeistert', 'In einem Jahr alle Jahresziele erreicht (mindestens zwei).', 'ziele', 'legendaer', perfectPeriods(ctx.periodGoals ?? [], 'jahr'), 1)
+  a('workout-gebaut', '📋', 'Trainingsplan', 'Ein Workout mit mindestens drei Übungen angelegt.', 'ziele', 'bronze', (ctx.workouts ?? []).some((w) => w.exerciseIds.length >= 3) ? 1 : 0, 1)
   a('erstes-training', '🏋️', 'Erstes Training', 'Das erste Training eingetragen.', 'ziele', 'bronze', Math.min(gymDays, 1), 1)
   a('stammgast', '💪', 'Stammgast', 'An 25 Tagen trainiert.', 'ziele', 'silber', gymDays, 25)
   a('eisern', '🦾', 'Eisern', 'An 100 Tagen trainiert.', 'ziele', 'gold', gymDays, 100)

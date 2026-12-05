@@ -87,6 +87,24 @@ await tap('Ein Buch lesen erreicht')
 const checked = await page.evaluate(() => document.querySelector('[aria-label="Ein Buch lesen erreicht"]')?.getAttribute('aria-checked'))
 check('Monatsziel abgehakt', checked === 'true', checked)
 
+// ── Jahresziel mit Zahl (Beispiel antippen) ───────────────────────────────────
+await tap('Jahresziel hinzufügen')
+await sleep(300)
+check('Blatt „Jahresziel“ mit drei Zeiträumen', (await page.evaluate(() => document.querySelector('[role=dialog] h2')?.textContent)) === 'Jahresziel' && (await page.$$('[role=dialog] [aria-label="Zeitraum"] button')).length === 3)
+await tap('1000 km laufen', '[role=dialog] button')
+await tap('Ziel setzen')
+await sleep(400)
+const year = await page.evaluate(() => {
+  const sec = document.querySelector('section[aria-labelledby="ziele-jahr"]')
+  return { head: sec?.querySelector('h2')?.textContent ?? '', text: sec?.textContent ?? '', rows: sec?.querySelectorAll('[data-period-goal]').length ?? 0 }
+})
+check('Jahresziel unter „Dieses Jahr“ mit 0 / 1.000 km', year.head.includes('Dieses Jahr') && year.rows === 1 && year.text.includes('0 / 1.000 km'), JSON.stringify(year))
+const stored = await page.evaluate(async () => {
+  const { db } = await import('/src/db/schema.ts')
+  return (await db.periodGoals.toArray()).find((g) => g.scope === 'jahr')
+})
+check('Gespeichert: Zeitraum = 1. Januar', stored?.period === `${new Date().getFullYear()}-01-01` && stored?.target === 1000 && stored?.unit === 'km', JSON.stringify(stored))
+
 // Vorwoche mit offenem Ziel → übernehmen
 await page.evaluate(async () => {
   const { periodOf, shiftPeriod } = await import('/src/domain/periodGoals.ts')

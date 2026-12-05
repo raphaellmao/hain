@@ -33,6 +33,16 @@ describe('Zeiträume', () => {
     expect(isoWeek('2026-01-01')).toBe(1)
     expect(periodLabel('woche', '2026-11-30')).toBe('KW 49 · 30.11.–6.12.')
     expect(periodLabel('monat', '2026-12-01')).toBe('Dezember 2026')
+    expect(periodLabel('jahr', '2026-01-01')).toBe('2026')
+  })
+
+  it('Jahre', () => {
+    expect(periodOf('jahr', '2026-12-05')).toBe('2026-01-01')
+    expect(shiftPeriod('jahr', '2026-01-01', -1)).toBe('2025-01-01')
+    expect(shiftPeriod('jahr', '2026-01-01', 1)).toBe('2027-01-01')
+    expect(periodEnd('jahr', '2026-01-01')).toBe('2026-12-31')
+    expect(daysLeftIn('jahr', '2026-01-01', '2026-12-05')).toBe(27)
+    expect(daysLeftIn('jahr', '2028-01-01', '2028-01-01')).toBe(366)
   })
 })
 

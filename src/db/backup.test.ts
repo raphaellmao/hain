@@ -283,7 +283,8 @@ describe('Backup mit Zielen und Training (Format 11)', () => {
       periodGoals: [
         { id: 'p1', title: 'Gym', scope: 'woche', period: '2026-12-02', target: 3, unit: 'Mal', amount: 2, done: false },
         { id: 'p2', title: 'Buch', scope: 'monat', period: '2026-12-01', done: true },
-        { id: 'p3', title: 'kaputt', scope: 'jahr', period: '2026-12-01' },
+        { id: 'p3', title: 'kaputt', scope: 'quartal', period: '2026-12-01' },
+        { id: 'p4', title: '1000 km', scope: 'jahr', period: '2026-12-05', target: 1000, unit: 'km', amount: 420 },
       ],
       exercises: [{ id: 'e1', name: 'Bankdrücken', order: 1 }, { id: 'e2', name: 'Klimmzüge', bodyweight: true }],
       workoutSets: [
@@ -302,10 +303,11 @@ describe('Backup mit Zielen und Training (Format 11)', () => {
     ])
     expect(b.todos[0].goalRef).toEqual({ goalId: 'g1', taskId: 'k1' })
   })
-  it('liest Wochen- und Monatsziele (Woche auf den Montag)', () => {
+  it('liest Wochen-, Monats- und Jahresziele (Woche auf den Montag, Jahr auf den 1. Januar)', () => {
     expect(b.periodGoals.map((g) => [g.id, g.period, g.target ?? null, g.amount ?? null, g.done])).toEqual([
       ['p1', '2026-11-30', 3, 2, false],
       ['p2', '2026-12-01', null, null, true],
+      ['p4', '2026-01-01', 1000, 420, false],
     ])
   })
   it('liest Übungen und gültige Sätze', () => {
@@ -314,6 +316,34 @@ describe('Backup mit Zielen und Training (Format 11)', () => {
   })
   it('ältere Backups haben nichts davon', () => {
     const old = parseBackup(JSON.stringify(valid))
-    expect([old.bigGoals, old.periodGoals, old.exercises, old.workoutSets]).toEqual([[], [], [], []])
+    expect([old.bigGoals, old.periodGoals, old.exercises, old.workoutSets, old.workouts]).toEqual([[], [], [], [], []])
+  })
+})
+
+describe('Backup mit Workouts (Format 12)', () => {
+  const b = parseBackup(
+    JSON.stringify({
+      ...valid,
+      version: 12,
+      exercises: [{ id: 'e1', name: 'Bizepscurls' }, { id: 'e2', name: 'Hammercurls' }],
+      workouts: [
+        { id: 'w1', name: ' Arme ', emoji: '💪', exerciseIds: ['e1', 'gibtsnicht', 'e2', 'e1'], order: 1 },
+        { id: 'w2', name: '', exerciseIds: [] },
+        { id: 'w3', name: 'Ohne Symbol', exerciseIds: 'kaputt' },
+      ],
+      workoutSets: [
+        { id: 's1', exerciseId: 'e1', date: '2026-12-05', weight: 20, reps: 10, workoutId: 'w1' },
+        { id: 's2', exerciseId: 'e2', date: '2026-12-05', weight: 16, reps: 10, workoutId: 'weg' },
+      ],
+    }),
+  )
+  it('liest Workouts, nur mit vorhandenen Übungen, ohne Doppelte', () => {
+    expect(b.workouts.map((w) => [w.name, w.emoji, w.exerciseIds])).toEqual([
+      ['Arme', '💪', ['e1', 'e2']],
+      ['Ohne Symbol', '💪', []],
+    ])
+  })
+  it('Satz behält sein Workout nur, wenn es das gibt', () => {
+    expect(b.workoutSets.map((s) => s.workoutId ?? null)).toEqual(['w1', null])
   })
 })

@@ -4,7 +4,7 @@ import { navigate, paths } from '../app/router'
 import { useBigGoals, usePeriodGoals, useToday } from '../db/hooks'
 import { carryOver, setPeriodAmount, setPeriodGoalDone } from '../db/goalsRepo'
 import { deadlineLabel, goalProgress, nextTask } from '../domain/bigGoals'
-import { amountLabel, daysLeftIn, goalsIn, isReached, isoWeek, periodLabel, periodOf, shiftPeriod, tally } from '../domain/periodGoals'
+import { amountLabel, daysLeftIn, goalsIn, isReached, isoWeek, PERIOD_SCOPES, periodLabel, periodOf, SCOPE_TEXT, shiftPeriod, tally } from '../domain/periodGoals'
 import { formatMonthYear, type DateStr } from '../domain/dates'
 import type { BigGoal, PeriodGoal, PeriodScope } from '../domain/types'
 import { CheckCircle } from '../components/CheckCircle'
@@ -14,7 +14,7 @@ import { SheetLayer } from '../components/SheetLayer'
 import { celebrate, tick } from '../lib/haptics'
 import { showToast } from '../lib/toast'
 
-/** Ziele: diese Woche, dieser Monat und die großen, langfristigen */
+/** Ziele: diese Woche, dieser Monat, dieses Jahr und die großen, langfristigen */
 export function GoalsScreen() {
   const today = useToday()
   const periodGoals = usePeriodGoals()
@@ -38,7 +38,7 @@ export function GoalsScreen() {
       </header>
 
       <main className="px-safe flex flex-col gap-6">
-        {(['woche', 'monat'] as const).map((scope) => (
+        {PERIOD_SCOPES.map((scope) => (
           <PeriodSection key={scope} scope={scope} today={today} goals={periodGoals} onEdit={(goal) => setSheet({ scope, goal })} onAdd={() => setSheet({ scope })} />
         ))}
 
@@ -122,8 +122,9 @@ function PeriodSection({ scope, today, goals, onEdit, onAdd }: {
   const prev = useMemo(() => goalsIn(goals, scope, prevPeriod), [goals, scope, prevPeriod])
   const t = tally(list)
   const left = daysLeftIn(scope, period, today)
-  const title = scope === 'woche' ? 'Diese Woche' : 'Dieser Monat'
-  const note = `${scope === 'woche' ? `KW ${isoWeek(period)}` : periodLabel('monat', period).split(' ')[0]} · ${left === 1 ? 'letzter Tag' : `noch ${left} Tage`}`
+  const text = SCOPE_TEXT[scope]
+  const label = scope === 'woche' ? `KW ${isoWeek(period)}` : scope === 'monat' ? periodLabel('monat', period).split(' ')[0] : periodLabel('jahr', period)
+  const note = `${label} · ${left === 1 ? 'letzter Tag' : `noch ${left} Tage`}`
 
   // Unerreichtes vom letzten Mal, das nicht schon übernommen wurde
   const titles = new Set(list.map((g) => g.title.toLocaleLowerCase('de')))
@@ -132,7 +133,7 @@ function PeriodSection({ scope, today, goals, onEdit, onAdd }: {
 
   return (
     <section aria-labelledby={`ziele-${scope}`}>
-      <SectionHead id={`ziele-${scope}`} title={title} note={note} onAdd={onAdd} addLabel={scope === 'woche' ? 'Wochenziel hinzufügen' : 'Monatsziel hinzufügen'} />
+      <SectionHead id={`ziele-${scope}`} title={text.title} note={note} onAdd={onAdd} addLabel={text.add} />
       {list.length > 0 ? (
         <>
           <ul className="flex flex-col gap-2">
@@ -148,13 +149,13 @@ function PeriodSection({ scope, today, goals, onEdit, onAdd }: {
         </>
       ) : (
         <button type="button" onClick={onAdd} className="w-full rounded-2xl border border-dashed border-line px-4 py-3 text-left text-[14px] text-muted">
-          {scope === 'woche' ? 'Noch kein Wochenziel. Was willst du bis Sonntag schaffen?' : 'Noch kein Monatsziel. Was soll dieser Monat bringen?'}
+          {text.empty}
         </button>
       )}
       {prev.length > 0 && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-surface/60 px-3 py-2 text-[13px] text-muted">
           <span>
-            {scope === 'woche' ? 'Letzte Woche' : 'Letzter Monat'}: {pt.reached} von {pt.total} erreicht
+            {text.previous}: {pt.reached} von {pt.total} erreicht
           </span>
           {open.length > 0 && (
             <button
@@ -180,7 +181,7 @@ function PeriodGoalRow({ goal, scope, onEdit }: { goal: PeriodGoal; scope: Perio
 
   function cheer() {
     celebrate()
-    showToast(scope === 'woche' ? 'Wochenziel erreicht!' : 'Monatsziel erreicht!', '🎯')
+    showToast(`${SCOPE_TEXT[scope].goal} erreicht!`, scope === 'jahr' ? '🏆' : '🎯')
   }
 
   function toggle() {

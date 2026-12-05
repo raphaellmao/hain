@@ -4,7 +4,8 @@
 import { db } from './schema'
 import type { DateStr } from '../domain/dates'
 import { EXERCISE_NAME_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
-import type { Exercise, WorkoutSet } from '../domain/types'
+import { MAX_WORKOUT_EXERCISES, WORKOUT_NAME_MAX } from '../domain/workouts'
+import type { Exercise, Workout, WorkoutSet } from '../domain/types'
 
 const clampWeight = (w: number) => Math.min(MAX_WEIGHT, Math.max(0, Math.round(w * 100) / 100))
 const clampReps = (r: number) => Math.min(MAX_REPS, Math.max(1, Math.round(r)))
@@ -39,18 +40,34 @@ export async function updateExercise(id: string, patch: { name?: string; bodywei
   })
 }
 
-/** Übung samt ihrer Sätze löschen (weich) */
+/** Übung samt ihrer Sätze löschen (weich) und aus allen Workouts nehmen */
 export async function deleteExercise(id: string): Promise<void> {
-  await db.transaction('rw', db.exercises, db.workoutSets, async () => {
+  await db.transaction('rw', db.exercises, db.workoutSets, db.workouts, async () => {
     const now = Date.now()
     await db.exercises.update(id, { deleted: true, updatedAt: now })
     await db.workoutSets.where('exerciseId').equals(id).modify({ deleted: true, updatedAt: now })
+    await db.workouts
+      .filter((w) => w.exerciseIds.includes(id))
+      .modify((w) => {
+        w.exerciseIds = w.exerciseIds.filter((x) => x !== id)
+        w.updatedAt = now
+      })
   })
 }
 
-export async function addSet(exerciseId: string, date: DateStr, weight: number, reps: number): Promise<WorkoutSet> {
+export async function addSet(exerciseId: string, date: DateStr, weight: number, reps: number, workoutId?: string): Promise<WorkoutSet> {
   const now = Date.now()
-  const set: WorkoutSet = { id: crypto.randomUUID(), exerciseId, date, weight: clampWeight(weight), reps: clampReps(reps), deleted: false, createdAt: now, updatedAt: now }
+  const set: WorkoutSet = {
+    id: crypto.randomUUID(),
+    exerciseId,
+    date,
+    weight: clampWeight(weight),
+    reps: clampReps(reps),
+    ...(workoutId ? { workoutId } : {}),
+    deleted: false,
+    createdAt: now,
+    updatedAt: now,
+  }
   await db.workoutSets.add(set)
   return set
 }
@@ -61,4 +78,49 @@ export async function updateSet(id: string, weight: number, reps: number): Promi
 
 export async function deleteSet(id: string): Promise<void> {
   await db.workoutSets.update(id, { deleted: true, updatedAt: Date.now() })
+}
+
+/** Eintrag in der Übungsliste eines Workouts: vorhandene Übung oder neue (nur Name) */
+export type WorkoutItem = { id: string } | { name: string; bodyweight?: boolean }
+
+/** Workout anlegen oder ändern – neue Übungen werden dabei angelegt */
+export async function saveWorkout(input: { name: string; emoji: string; items: WorkoutItem[] }, id?: string): Promise<string> {
+  const name = input.name.trim().replace(/\s+/g, ' ').slice(0, WORKOUT_NAME_MAX)
+  if (!name) throw new Error('Name fehlt')
+  const exerciseIds: string[] = []
+  for (const it of input.items.slice(0, MAX_WORKOUT_EXERCISES)) {
+    const eid = 'id' in it ? it.id : await createExercise(it.name, it.bodyweight)
+    if (!exerciseIds.includes(eid)) exerciseIds.push(eid)
+  }
+  const now = Date.now()
+  if (id) {
+    await db.workouts.update(id, { name, emoji: input.emoji, exerciseIds, updatedAt: now })
+    return id
+  }
+  const all = (await db.workouts.toArray()).filter((w) => !w.deleted)
+  const w: Workout = {
+    id: crypto.randomUUID(),
+    name,
+    emoji: input.emoji,
+    exerciseIds,
+    order: all.reduce((m, x) => Math.max(m, x.order), 0) + 1,
+    deleted: false,
+    createdAt: now,
+    updatedAt: now,
+  }
+  await db.workouts.add(w)
+  return w.id
+}
+
+/** Workout löschen – die Übungen und alle Sätze bleiben */
+export async function deleteWorkout(id: string): Promise<void> {
+  await db.workouts.update(id, { deleted: true, updatedAt: Date.now() })
+}
+
+/** Workouts neu ordnen (Liste der Kennungen in neuer Reihenfolge) */
+export async function reorderWorkouts(ids: string[]): Promise<void> {
+  const now = Date.now()
+  await db.transaction('rw', db.workouts, async () => {
+    for (const [i, id] of ids.entries()) await db.workouts.update(id, { order: i + 1, updatedAt: now })
+  })
 }

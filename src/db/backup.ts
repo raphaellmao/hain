@@ -14,15 +14,16 @@ import { absenceProblem } from '../domain/absence'
 import { isMood } from '../domain/mood'
 import { cleanPlan, ROUTINE_NAME_MAX } from '../domain/routine'
 import { cleanReminders } from '../domain/todos'
-import { type Absence, type BigGoal, type Checkin, type DayEntry, type Exercise, type Habit, type Milestone, type PeriodGoal, type Routine, type Settings, type Todo, type WorkoutSet, DEFAULT_SETTINGS, isDensity } from '../domain/types'
+import { type Absence, type BigGoal, type Checkin, type DayEntry, type Exercise, type Habit, type Milestone, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS, isDensity } from '../domain/types'
 import { GOAL_TEXT_MAX, GOAL_TITLE_MAX, MAX_MILESTONES, MAX_TASKS_PER_MILESTONE, TASK_TITLE_MAX } from '../domain/bigGoals'
 import { PERIOD_TITLE_MAX, periodOf } from '../domain/periodGoals'
 import { EXERCISE_NAME_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
+import { MAX_WORKOUT_EXERCISES, WORKOUT_NAME_MAX } from '../domain/workouts'
 import { NOTE_MAX_LENGTH, TODO_MAX_LENGTH } from './repo'
 import { startOfWeek, toDateStr } from '../domain/dates'
 
-/** 1 = Habits + Abhakungen · 2 = zusätzlich Notizen pro Tag · 3 = zusätzlich To-dos · 4 = mehrere Erinnerungen je To-do · 5 = wiederkehrende To-dos · 6 = Tagesziele mit Menge oder Dauer · 7 = Abwesenheiten · 8 = Archiv · 9 = Stimmung · 10 = Plan je Gewohnheit und Routinen · 11 = große Ziele, Wochen-/Monatsziele, Training */
-export const BACKUP_VERSION = 11
+/** 1 = Habits + Abhakungen · 2 = zusätzlich Notizen pro Tag · 3 = zusätzlich To-dos · 4 = mehrere Erinnerungen je To-do · 5 = wiederkehrende To-dos · 6 = Tagesziele mit Menge oder Dauer · 7 = Abwesenheiten · 8 = Archiv · 9 = Stimmung · 10 = Plan je Gewohnheit und Routinen · 11 = große Ziele, Wochen-/Monatsziele, Training · 12 = Workouts */
+export const BACKUP_VERSION = 12
 
 export interface BackupFile {
   app: 'hain'
@@ -39,6 +40,7 @@ export interface BackupFile {
   periodGoals: PeriodGoal[]
   exercises: Exercise[]
   workoutSets: WorkoutSet[]
+  workouts: Workout[]
 }
 
 export async function createBackup(): Promise<BackupFile> {
@@ -54,6 +56,7 @@ export async function createBackup(): Promise<BackupFile> {
   const exercises = (await db.exercises.toArray()).filter((e) => !e.deleted)
   const exerciseIds = new Set(exercises.map((e) => e.id))
   const workoutSets = (await db.workoutSets.toArray()).filter((x) => !x.deleted && exerciseIds.has(x.exerciseId))
+  const workouts = (await db.workouts.toArray()).filter((w) => !w.deleted)
   const settings = { ...DEFAULT_SETTINGS, ...((await db.meta.get('settings'))?.value as Partial<Settings>) }
   return {
     app: 'hain',
@@ -70,6 +73,7 @@ export async function createBackup(): Promise<BackupFile> {
     periodGoals,
     exercises,
     workoutSets,
+    workouts,
   }
 }
 
@@ -265,7 +269,8 @@ export function parseBackup(text: string): BackupFile {
   const bigGoals = parseBigGoals(b.bigGoals, now)
   const periodGoals = parsePeriodGoals(b.periodGoals, now)
   const exercises = parseExercises(b.exercises, now)
-  const workoutSets = parseWorkoutSets(b.workoutSets, new Set(exercises.map((e) => e.id)), now)
+  const workouts = parseWorkouts(b.workouts, new Set(exercises.map((e) => e.id)), now)
+  const workoutSets = parseWorkoutSets(b.workoutSets, new Set(exercises.map((e) => e.id)), new Set(workouts.map((w) => w.id)), now)
 
   const hour = b.settings?.dayStartHour
   const settings: Settings = {
@@ -288,6 +293,7 @@ export function parseBackup(text: string): BackupFile {
     periodGoals,
     exercises,
     workoutSets,
+    workouts,
   }
 }
 
@@ -345,7 +351,7 @@ function parsePeriodGoals(raw: unknown, now: number): PeriodGoal[] {
   for (const g of list(raw)) {
     const title = str(g.title, PERIOD_TITLE_MAX)
     if (typeof g.id !== 'string' || seen.has(g.id) || !title || !isDate(g.period)) continue
-    if (g.scope !== 'woche' && g.scope !== 'monat') continue
+    if (g.scope !== 'woche' && g.scope !== 'monat' && g.scope !== 'jahr') continue
     seen.add(g.id)
     const target = typeof g.target === 'number' && Number.isFinite(g.target) && g.target > 0 ? g.target : undefined
     const amount = typeof g.amount === 'number' && Number.isFinite(g.amount) && g.amount >= 0 ? g.amount : undefined
@@ -387,7 +393,29 @@ function parseExercises(raw: unknown, now: number): Exercise[] {
   return out
 }
 
-function parseWorkoutSets(raw: unknown, exerciseIds: Set<string>, now: number): WorkoutSet[] {
+function parseWorkouts(raw: unknown, exerciseIds: Set<string>, now: number): Workout[] {
+  const out: Workout[] = []
+  const seen = new Set<string>()
+  for (const w of list(raw)) {
+    const name = str(w.name, WORKOUT_NAME_MAX)
+    if (typeof w.id !== 'string' || seen.has(w.id) || !name) continue
+    seen.add(w.id)
+    const ids = Array.isArray(w.exerciseIds) ? w.exerciseIds.filter((x): x is string => typeof x === 'string' && exerciseIds.has(x)) : []
+    out.push({
+      id: w.id,
+      name,
+      emoji: str(w.emoji, 16) || '💪',
+      exerciseIds: [...new Set(ids)].slice(0, MAX_WORKOUT_EXERCISES),
+      order: num(w.order, out.length + 1),
+      deleted: false,
+      createdAt: num(w.createdAt, now),
+      updatedAt: num(w.updatedAt, now),
+    })
+  }
+  return out
+}
+
+function parseWorkoutSets(raw: unknown, exerciseIds: Set<string>, workoutIds: Set<string>, now: number): WorkoutSet[] {
   const out: WorkoutSet[] = []
   const seen = new Set<string>()
   for (const x of list(raw)) {
@@ -396,23 +424,35 @@ function parseWorkoutSets(raw: unknown, exerciseIds: Set<string>, now: number): 
     const reps = typeof x.reps === 'number' && Number.isInteger(x.reps) && x.reps >= 1 && x.reps <= MAX_REPS ? x.reps : null
     if (weight === null || reps === null) continue
     seen.add(x.id)
-    out.push({ id: x.id, exerciseId: x.exerciseId, date: x.date, weight, reps, deleted: false, createdAt: num(x.createdAt, now), updatedAt: num(x.updatedAt, now) })
+    out.push({
+      id: x.id,
+      exerciseId: x.exerciseId,
+      date: x.date,
+      weight,
+      reps,
+      ...(typeof x.workoutId === 'string' && workoutIds.has(x.workoutId) ? { workoutId: x.workoutId } : {}),
+      deleted: false,
+      createdAt: num(x.createdAt, now),
+      updatedAt: num(x.updatedAt, now),
+    })
   }
   return out
 }
 
 /** Ersetzt ALLE vorhandenen Daten durch das Backup (in einer Transaktion: ganz oder gar nicht). */
 export async function restoreBackup(backup: BackupFile): Promise<void> {
-  const tables = [db.habits, db.checkins, db.dayEntries, db.todos, db.absences, db.routines, db.bigGoals, db.periodGoals, db.exercises, db.workoutSets, db.meta]
+  const tables = [db.habits, db.checkins, db.dayEntries, db.todos, db.absences, db.routines, db.bigGoals, db.periodGoals, db.exercises, db.workoutSets, db.workouts, db.meta]
   await db.transaction('rw', tables, async () => {
     await db.bigGoals.clear()
     await db.periodGoals.clear()
     await db.exercises.clear()
     await db.workoutSets.clear()
+    await db.workouts.clear()
     await db.bigGoals.bulkPut(backup.bigGoals)
     await db.periodGoals.bulkPut(backup.periodGoals)
     await db.exercises.bulkPut(backup.exercises)
     await db.workoutSets.bulkPut(backup.workoutSets)
+    await db.workouts.bulkPut(backup.workouts)
     await db.routines.clear()
     await db.routines.bulkPut(backup.routines)
     await db.habits.clear()

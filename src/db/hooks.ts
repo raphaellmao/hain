@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './schema'
 import { type DateStr, eachDay, logicalToday } from '../domain/dates'
-import { type Absence, type BigGoal, type Exercise, type Habit, type Mood, type PeriodGoal, type Routine, type Settings, type Todo, type WorkoutSet, DEFAULT_SETTINGS } from '../domain/types'
+import { type Absence, type BigGoal, type Exercise, type Habit, type Mood, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS } from '../domain/types'
 import type { ExcuseReason } from '../domain/excuse'
 import type { TickStats } from '../domain/achievements'
 
@@ -184,6 +184,11 @@ export function usePeriodGoals(): PeriodGoal[] | undefined {
 /** Übungen in ihrer Reihenfolge (ohne gelöschte) */
 export function useExercises(): Exercise[] | undefined {
   return useLiveQuery(async () => (await db.exercises.orderBy('order').toArray()).filter((e) => !e.deleted))
+}
+
+/** Workouts in ihrer Reihenfolge (ohne gelöschte) */
+export function useWorkouts(): Workout[] | undefined {
+  return useLiveQuery(async () => (await db.workouts.orderBy('order').toArray()).filter((w) => !w.deleted))
 }
 
 /** Alle Sätze (ohne gelöschte) – auch nach Jahren nur einige tausend kleine Objekte */
