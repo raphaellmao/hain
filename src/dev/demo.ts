@@ -5,6 +5,7 @@
  * Fügt nur hinzu – vorhandene Daten bleiben unangetastet.
  */
 import { db } from '../db/schema'
+import { hainDemoGoals } from './demoGoals'
 import { addDays, logicalToday, startOfWeek, weekday, type DateStr } from '../domain/dates'
 import { ALL_DAYS } from '../domain/schedule'
 import type { Checkin, Habit, HabitGoal, Todo, Routine } from '../domain/types'
@@ -158,6 +159,7 @@ export async function hainDemo() {
     await db.todos.bulkPut(todos)
     await db.absences.put(absence)
   })
+  await hainDemoGoals(today)
   return `${habits.length} Habits, ${checkins.length} Einträge, ${todos.length} To-dos angelegt`
 }
 

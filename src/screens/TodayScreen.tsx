@@ -24,6 +24,7 @@ import { HABIT_TEMPLATES } from '../domain/templates'
 import { ReviewCard } from '../components/ReviewCard'
 import { TodayTodos } from '../components/TodayTodos'
 import { Tree } from '../tree/Tree'
+import { SettingsButton } from '../components/SettingsButton'
 
 export function TodayScreen() {
   const habits = useHabits()
@@ -133,11 +134,14 @@ export function TodayScreen() {
               {isToday ? 'Heute' : formatLong(selected)}
             </h1>
           </div>
-          {countable.length > 0 && (
-            <span className="pb-1.5 text-[15px] font-semibold text-muted tabular-nums">
-              {doneCount}/{countable.length}
-            </span>
-          )}
+          <div className="flex items-center gap-1">
+            {countable.length > 0 && (
+              <span className="text-[15px] font-semibold text-muted tabular-nums">
+                {doneCount}/{countable.length}
+              </span>
+            )}
+            <SettingsButton className="-mr-2" />
+          </div>
         </div>
         <WeekStrip today={today} selected={selected} progress={progress} onSelect={setSelected} />
       </header>
@@ -243,7 +247,10 @@ function needsBackup(habits: { createdAt: number }[], lastBackupAt: number | nul
 
 function EmptyState({ today }: { today: DateStr }) {
   return (
-    <div className="px-safe pt-safe pb-nav flex min-h-dvh flex-col items-center justify-center text-center">
+    <div className="px-safe pt-safe pb-nav relative flex min-h-dvh flex-col items-center justify-center text-center">
+      <div className="absolute top-[max(env(safe-area-inset-top),8px)] right-2">
+        <SettingsButton />
+      </div>
       {/* Wer nur To-dos nutzt, soll sie hier trotzdem sehen */}
       <div className="w-full text-left">
         <ReviewCard today={today} />

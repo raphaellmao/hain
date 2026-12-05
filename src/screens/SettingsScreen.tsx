@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { saveSettings } from '../db/repo'
 import { DENSITIES } from '../domain/types'
 import { useAbsences, useArchivedHabits, useMeta, useSettings, useToday } from '../db/hooks'
-import { navigate, paths } from '../app/router'
+import { goBack, navigate, paths } from '../app/router'
+import { IconChevronLeft } from '../components/icons'
 import { formatRange, phaseOf, sortAbsences } from '../domain/absence'
 import { reasonInfo } from '../domain/excuse'
 import { openAbsenceSheet } from '../lib/absenceSheet'
@@ -64,7 +65,11 @@ export function SettingsScreen() {
   return (
     <div className="pb-nav">
       <header className="px-safe pt-safe">
-        <h1 className="pt-2 pb-4 text-[32px] font-bold leading-tight">Einstellungen</h1>
+        <button type="button" onClick={() => goBack(paths.today)} className="-ml-2 flex h-11 items-center gap-0.5 pr-3 text-[17px] font-medium text-accent">
+          <IconChevronLeft width={22} height={22} />
+          Zurück
+        </button>
+        <h1 className="pb-4 text-[32px] font-bold leading-tight">Einstellungen</h1>
       </header>
 
       <main className="px-safe flex flex-col gap-6">

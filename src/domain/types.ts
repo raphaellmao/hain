@@ -162,9 +162,102 @@ export interface Todo {
   repeat?: TodoRepeat
   /** Kennung der Reihe = id des ersten Termins; fehlt beim ersten Termin selbst */
   seriesId?: string
+  /** Auftrag eines großen Ziels, aus dem dieses To-do entstand (bigGoals.ts) */
+  goalRef?: { goalId: string; taskId: string }
   done: boolean
   doneAt?: number
   /** Gelöschte To-dos bleiben als „Grabstein“ liegen (für späteren Sync) */
+  deleted: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+// ── Ziele ────────────────────────────────────────────────────────────────────
+
+/** Kleiner, konkreter Schritt auf dem Weg zu einem großen Ziel */
+export interface GoalTask {
+  id: string
+  title: string
+  done: boolean
+  doneAt?: number
+  /** In die Woche gelegt: das To-do dazu (Abhaken wirkt in beide Richtungen) */
+  todoId?: string
+}
+
+/** Etappe eines großen Ziels mit ihren Aufträgen */
+export interface Milestone {
+  id: string
+  title: string
+  /** bis wann die Etappe geschafft sein soll */
+  due?: DateStr
+  tasks: GoalTask[]
+}
+
+/** Großes, langfristiges Ziel mit Plan aus Etappen und Aufträgen (Logik: bigGoals.ts) */
+export interface BigGoal {
+  id: string
+  title: string
+  emoji: string
+  /** Warum es wichtig ist */
+  why?: string
+  deadline?: DateStr
+  /** Ausgangslage – geht in die Anfrage an Claude */
+  context?: string
+  /** Zeit pro Woche, frei formuliert („3 Stunden“) */
+  timePerWeek?: string
+  milestones: Milestone[]
+  /** Tag, an dem das Ziel als erreicht markiert wurde */
+  achievedOn?: DateStr
+  order: number
+  deleted: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+export type PeriodScope = 'woche' | 'monat'
+
+/** Ziel für eine Woche oder einen Monat (Logik: periodGoals.ts) */
+export interface PeriodGoal {
+  id: string
+  title: string
+  scope: PeriodScope
+  /** woche: der Montag · monat: der Monatserste */
+  period: DateStr
+  /** Mit Zahl („3 × Gym“): erreicht, sobald `amount` sie erreicht; ohne: abhaken */
+  target?: number
+  unit?: string
+  amount?: number
+  /** nur bei Zielen ohne Zahl */
+  done: boolean
+  doneAt?: number
+  order: number
+  deleted: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+// ── Training ─────────────────────────────────────────────────────────────────
+
+/** Übung im Trainingstagebuch (Logik: gym.ts) */
+export interface Exercise {
+  id: string
+  name: string
+  /** mit Körpergewicht: Gewicht ist Zusatzgewicht, 0 = ohne */
+  bodyweight?: boolean
+  order: number
+  deleted: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+/** Ein Satz: Gewicht × Wiederholungen an einem Tag */
+export interface WorkoutSet {
+  id: string
+  exerciseId: string
+  date: DateStr
+  /** in kg */
+  weight: number
+  reps: number
   deleted: boolean
   createdAt: number
   updatedAt: number

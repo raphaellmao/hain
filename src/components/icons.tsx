@@ -107,3 +107,24 @@ export const IconTrophy = (p: P) => (
     <path d="M12 13v4M9 21h6M10 17h4l1 4H9l1-4Z" />
   </svg>
 )
+
+export const IconTarget = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="5" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+  </svg>
+)
+
+export const IconDumbbell = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M7 8v8M17 8v8M4 10v4M20 10v4M7 12h10" />
+  </svg>
+)
+
+export const IconGear = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" />
+  </svg>
+)

@@ -24,6 +24,11 @@ import { TodayScreen } from './screens/TodayScreen'
 import { TodosScreen } from './screens/TodosScreen'
 import { AchievementsScreen } from './screens/AchievementsScreen'
 import { AchievementWatcher } from './app/achievements'
+import { GoalsScreen } from './screens/GoalsScreen'
+import { BigGoalScreen } from './screens/BigGoalScreen'
+import { BigGoalFormScreen } from './screens/BigGoalFormScreen'
+import { TrainingScreen } from './screens/TrainingScreen'
+import { ExerciseScreen } from './screens/ExerciseScreen'
 
 export default function App() {
   const { density } = useSettings()
@@ -70,10 +75,25 @@ export default function App() {
     case 'routine':
       screen = <RoutineFormScreen key={route.id ?? 'neu'} id={route.id} />
       break
+    case 'ziele':
+      screen = <GoalsScreen />
+      break
+    case 'ziel':
+      screen = <BigGoalScreen key={route.id} id={route.id} />
+      break
+    case 'zielForm':
+      screen = <BigGoalFormScreen key={route.id ?? 'neu'} id={route.id} />
+      break
+    case 'training':
+      screen = <TrainingScreen />
+      break
+    case 'uebung':
+      screen = <ExerciseScreen key={route.id} id={route.id} />
+      break
   }
 
   // Im Formular gibt es unten den Speichern-Knopf statt der Navigation
-  const showNav = route.name !== 'new' && route.name !== 'edit' && route.name !== 'routine'
+  const showNav = route.name !== 'new' && route.name !== 'edit' && route.name !== 'routine' && route.name !== 'zielForm'
 
   return (
     <div className="mx-auto min-h-dvh max-w-md">

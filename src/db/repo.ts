@@ -312,12 +312,23 @@ export async function updateTodo(id: string, input: TodoInput): Promise<void> {
  * Reihe hat immer genau einen offenen Termin.
  */
 export async function setTodoDone(id: string, done: boolean, today: DateStr): Promise<Todo | null> {
-  return db.transaction('rw', db.todos, async () => {
+  return db.transaction('rw', db.todos, db.bigGoals, async () => {
     const todo = await db.todos.get(id)
     if (!todo || todo.done === done) return null
     const now = new Date()
     const stamp = now.getTime()
     await db.todos.update(id, { done, doneAt: done ? stamp : undefined, updatedAt: stamp })
+    // Aus einem großen Ziel: den Auftrag dort mit abhaken
+    if (todo.goalRef) {
+      const goal = await db.bigGoals.get(todo.goalRef.goalId)
+      const { taskId } = todo.goalRef
+      if (goal && !goal.deleted) {
+        await db.bigGoals.update(goal.id, {
+          milestones: goal.milestones.map((m) => ({ ...m, tasks: m.tasks.map((t) => (t.id === taskId ? { ...t, done, doneAt: done ? stamp : undefined } : t)) })),
+          updatedAt: stamp,
+        })
+      }
+    }
     if (!todo.repeat) return null
     if (done) {
       const next = nextInstance(todo, todo.repeat, today, now, crypto.randomUUID())

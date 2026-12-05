@@ -1,21 +1,31 @@
 import { navigate, paths, type Route } from '../app/router'
 import { useToday, useTodos } from '../db/hooks'
 import { urgentTodos } from '../domain/todos'
-import { IconGarden, IconList, IconSettings, IconToday, IconTrophy } from './icons'
+import { IconDumbbell, IconGarden, IconList, IconTarget, IconToday, IconTrophy } from './icons'
 
 /** Die Hauptansichten, in der Reihenfolge der Leiste – dazwischen lässt sich auch wischen. */
 export const TABS = [
   { key: 'today', label: 'Heute', path: paths.today, Icon: IconToday },
   { key: 'todos', label: 'To-dos', path: paths.todos, Icon: IconList },
+  { key: 'ziele', label: 'Ziele', path: paths.ziele, Icon: IconTarget },
+  { key: 'training', label: 'Training', path: paths.training, Icon: IconDumbbell },
   { key: 'garden', label: 'Garten', path: paths.garden, Icon: IconGarden },
   { key: 'erfolge', label: 'Erfolge', path: paths.erfolge, Icon: IconTrophy },
-  { key: 'settings', label: 'Einstellungen', path: paths.settings, Icon: IconSettings },
 ] as const
 
 /** Untere Navigationsleiste – im Daumenbereich, über dem Home-Indicator. */
 export function BottomNav({ route }: { route: Route }) {
   // Detailansicht gehört optisch zum Garten, der Rückblick zu den Erfolgen
-  const active = route.name === 'habit' ? 'garden' : route.name === 'review' || route.name === 'herbarium' ? 'erfolge' : route.name === 'habits' || route.name === 'routine' ? 'settings' : route.name
+  const active =
+    route.name === 'habit'
+      ? 'garden'
+      : route.name === 'review' || route.name === 'herbarium'
+        ? 'erfolge'
+        : route.name === 'ziel'
+          ? 'ziele'
+          : route.name === 'uebung'
+            ? 'training'
+            : route.name
   const todos = useTodos()
   const today = useToday()
   const urgent = todos ? urgentTodos(todos, today).length : 0

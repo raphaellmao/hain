@@ -191,7 +191,7 @@ const backup = await mod('/src/db/backup.ts', async (m) => {
   const back = m.parseBackup(JSON.stringify(b))
   return { version: b.version, routines: back.routines.length, plan: back.habits.find((h) => h.plan)?.plan }
 })
-check('Backup Format 10 mit Routine und Plan', backup.version === 10 && backup.routines === 1 && backup.plan === 'Vor dem Schlafengehen', JSON.stringify(backup))
+check('Backup (ab Format 10) mit Routine und Plan', backup.version >= 10 && backup.routines === 1 && backup.plan === 'Vor dem Schlafengehen', JSON.stringify(backup))
 
 // Routine auflösen
 await page.goto(`${BASE}/#/routine/${routines[0].id}`, { waitUntil: 'networkidle0' })

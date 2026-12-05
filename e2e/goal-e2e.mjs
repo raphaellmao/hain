@@ -201,7 +201,7 @@ await page.evaluate(async (y) => {
   })
 }, yesterday)
 await sleep(400)
-await page.evaluate(() => [...document.querySelectorAll('header button')][5].click())
+await page.evaluate(() => [...document.querySelectorAll('header button:not([aria-label="Einstellungen"])')][5].click())
 await sleep(400)
 await page.click(rowButton('Lesen'))
 await sleep(500)

@@ -21,6 +21,11 @@ export type Route =
   | { name: 'edit'; id: string }
   | { name: 'routine'; id?: string }
   | { name: 'herbarium' }
+  | { name: 'ziele' }
+  | { name: 'ziel'; id: string }
+  | { name: 'zielForm'; id?: string }
+  | { name: 'training' }
+  | { name: 'uebung'; id: string }
 
 export const paths = {
   today: '/',
@@ -38,6 +43,12 @@ export const paths = {
   /** Routine bearbeiten; ohne id eine neue */
   routine: (id?: string) => `/routine/${id ?? 'neu'}`,
   herbarium: '/herbarium',
+  ziele: '/ziele',
+  ziel: (id: string) => `/ziel/${id}`,
+  /** Großes Ziel anlegen bzw. bearbeiten */
+  zielForm: (id?: string) => (id ? `/ziel/${id}/bearbeiten` : '/ziel/neu'),
+  training: '/training',
+  uebung: (id: string) => `/uebung/${id}`,
 }
 
 export function parseHash(hash: string): Route {
@@ -51,6 +62,13 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'gewohnheiten') return { name: 'habits' }
   if (parts[0] === 'neu') return { name: 'new', template: parts[1] }
   if (parts[0] === 'herbarium') return { name: 'herbarium' }
+  if (parts[0] === 'ziele') return { name: 'ziele' }
+  if (parts[0] === 'ziel' && parts[1]) {
+    if (parts[1] === 'neu') return { name: 'zielForm' }
+    return parts[2] === 'bearbeiten' ? { name: 'zielForm', id: parts[1] } : { name: 'ziel', id: parts[1] }
+  }
+  if (parts[0] === 'training') return { name: 'training' }
+  if (parts[0] === 'uebung' && parts[1]) return { name: 'uebung', id: parts[1] }
   if (parts[0] === 'routine') return { name: 'routine', id: parts[1] && parts[1] !== 'neu' ? parts[1] : undefined }
   if (parts[0] === 'habit' && parts[1]) {
     return parts[2] === 'bearbeiten' ? { name: 'edit', id: parts[1] } : { name: 'habit', id: parts[1] }

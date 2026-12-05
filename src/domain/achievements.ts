@@ -13,13 +13,16 @@ import { shadowJourney } from './shadow'
 import { combineMonthly, monthlyRates, successRate, totalDone } from './stats'
 import { SPECIES_KEYS, isFutureSpecies, speciesOf } from './species'
 import type { HabitSummary } from './summary'
-import type { DoneSet, Habit, Routine } from './types'
+import type { BigGoal, DoneSet, Habit, PeriodGoal, Routine, WorkoutSet } from './types'
+import { goalProgress, milestoneDone } from './bigGoals'
+import { perfectPeriods } from './periodGoals'
+import { countRecords, trainingDays } from './gym'
 import { bouncedBack, longestRun } from './perfect'
 import { mutationOf } from './mutation'
 import { herbariumOf } from './herbarium'
 
 export type Tier = 'bronze' | 'silber' | 'gold' | 'legendaer'
-export type Category = 'wachstum' | 'serien' | 'fleiss' | 'quote' | 'schatten' | 'garten' | 'geheim'
+export type Category = 'wachstum' | 'serien' | 'fleiss' | 'quote' | 'schatten' | 'garten' | 'ziele' | 'geheim'
 
 export const TIERS: Record<Tier, { label: string; emoji: string }> = {
   bronze: { label: 'Bronze', emoji: '🥉' },
@@ -35,6 +38,7 @@ export const CATEGORIES: Record<Category, string> = {
   quote: 'Quote',
   schatten: 'Schatten-Ich',
   garten: 'Garten & Tagebuch',
+  ziele: 'Ziele & Training',
   geheim: 'Geheim',
 }
 
@@ -79,6 +83,10 @@ interface Context {
   routines?: Routine[]
   /** Tage mit eingetragener Stimmung */
   moods?: number
+  /** Große Ziele, Wochen-/Monatsziele und Trainingssätze (fehlen in älteren Aufrufen) */
+  bigGoals?: BigGoal[]
+  periodGoals?: PeriodGoal[]
+  workoutSets?: WorkoutSet[]
 }
 
 const maxOf = (xs: number[]) => (xs.length ? Math.max(...xs) : 0)
@@ -285,6 +293,26 @@ export function computeAchievements(ctx: Context): Achievement[] {
   a('stimmung-60', '🧭', 'Kenne dich selbst', 'An 60 Tagen die Stimmung eingetragen.', 'garten', 'gold', ctx.moods ?? 0, 60)
   a('mit-plan', '📍', 'Mit Plan', 'Drei Gewohnheiten mit „Wann und wo?“.', 'garten', 'bronze', plans, 3)
   a('futurist', '🌌', 'Futurist', `Alle ${futureTotal} erfundenen Arten gleichzeitig im Garten.`, 'garten', 'legendaer', futureKinds, futureTotal)
+
+  // Ziele & Training
+  const big = ctx.bigGoals ?? []
+  const sets = ctx.workoutSets ?? []
+  const planned = maxOf(big.map((g) => goalProgress(g).total))
+  const stages = big.reduce((n, g) => n + g.milestones.filter(milestoneDone).length, 0)
+  const reachedBig = big.filter((g) => g.achievedOn).length
+  const gymDays = trainingDays(sets).size
+  const records = countRecords(sets)
+  a('grosser-plan', '🗺️', 'Großer Plan', 'Ein großes Ziel mit mindestens fünf Aufträgen geplant.', 'ziele', 'bronze', Math.min(planned, 5), 5)
+  a('etappe', '🚩', 'Etappe geschafft', 'Alle Aufträge einer Etappe erledigt.', 'ziele', 'silber', stages, 1)
+  a('gipfel', '🏔️', 'Gipfel', 'Ein großes Ziel erreicht.', 'ziele', 'gold', reachedBig, 1)
+  a('gipfelstuermer', '🦅', 'Gipfelstürmer', 'Drei große Ziele erreicht.', 'ziele', 'legendaer', reachedBig, 3)
+  a('volltreffer', '🎯', 'Volltreffer', 'In einer Woche alle Wochenziele erreicht (mindestens zwei).', 'ziele', 'silber', perfectPeriods(ctx.periodGoals ?? [], 'woche'), 1)
+  a('monat-gemeistert', '🗓️', 'Monat gemeistert', 'In einem Monat alle Monatsziele erreicht (mindestens zwei).', 'ziele', 'gold', perfectPeriods(ctx.periodGoals ?? [], 'monat'), 1)
+  a('erstes-training', '🏋️', 'Erstes Training', 'Das erste Training eingetragen.', 'ziele', 'bronze', Math.min(gymDays, 1), 1)
+  a('stammgast', '💪', 'Stammgast', 'An 25 Tagen trainiert.', 'ziele', 'silber', gymDays, 25)
+  a('eisern', '🦾', 'Eisern', 'An 100 Tagen trainiert.', 'ziele', 'gold', gymDays, 100)
+  a('rekord', '🏆', 'Neuer Rekord', 'Bei einer Übung den bisherigen Bestwert übertroffen.', 'ziele', 'bronze', Math.min(records, 1), 1)
+  a('rekordjaeger', '⚡', 'Rekordjäger', '25 persönliche Rekorde aufgestellt.', 'ziele', 'gold', records, 25)
 
   // Geheim
   a('mutant', '✨', 'Seltene Mutation', 'Eine Pflanze mit seltener Laubfarbe im Garten.', 'geheim', 'gold', plants.some((i) => mutationOf(i.habit.seed) && i.summary.stage >= 3) ? 1 : 0, 1, true)

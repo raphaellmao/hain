@@ -134,7 +134,14 @@ await sleep(500)
 await shot('t1-heute')
 check('„Heute“ zeigt die To-do-Karte', await page.evaluate(() => document.body.innerText.includes('Zahnarzt anrufen')))
 const badge = await page.evaluate(() => document.querySelector('nav [aria-label^="To-dos"]')?.getAttribute('aria-label'))
-check('Zähler an der Leiste', badge === 'To-dos, 3 offen', String(badge))
+// 3 dringend (gestern, 2× heute) – am Sonntag kommen die Wochenaufgaben dazu
+const urgentNow = await page.evaluate(async () => {
+  const { urgentTodos } = await import('/src/domain/todos.ts')
+  const { db } = await import('/src/db/schema.ts')
+  const { logicalToday } = await import('/src/domain/dates.ts')
+  return urgentTodos((await db.todos.toArray()).filter((t) => !t.deleted), logicalToday(new Date(), 0)).length
+})
+check('Zähler an der Leiste', urgentNow >= 3 && badge === `To-dos, ${urgentNow} offen`, String(badge))
 
 // ── Wischen ──────────────────────────────────────────────────────────────────
 await swipe(330, 500, 110, 505, { hold: true })
@@ -188,7 +195,7 @@ await sleep(500)
 check('Erste Seite: Wisch nach rechts bleibt', (await hash()) === '#/')
 
 // durch alle Reiter
-const order = ['#/todos', '#/garten', '#/erfolge', '#/einstellungen']
+const order = ['#/todos', '#/ziele', '#/training', '#/garten', '#/erfolge']
 for (const h of order) {
   await swipe(330, 300, 90, 303)
   await sleep(650)
@@ -207,7 +214,7 @@ for (const h of order) {
 }
 await swipe(330, 300, 90, 303)
 await sleep(500)
-check('Letzte Seite: Wisch nach links bleibt', (await hash()) === '#/einstellungen')
+check('Letzte Seite: Wisch nach links bleibt', (await hash()) === '#/erfolge')
 
 // Wisch auf einem Knopf löst ihn nicht aus
 await page.evaluate(() => { location.hash = '#/todos' })
@@ -391,6 +398,8 @@ await page.evaluate(async () => {
   const { db } = await import('/src/db/schema.ts')
   // Die Demodaten klingeln abends selbst, das würde hier mitzählen
   await db.todos.update('demo-todo-2', { reminders: [] })
+  // Die Migrations-Erinnerung (20.11.2026) liegt inzwischen in der Vergangenheit und würde mitklingeln
+  await db.todos.update('alt-offen', { reminders: [] })
   const pad = (n) => String(n).padStart(2, '0')
   const d = new Date(Date.now() - 120_000)
   const at = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -410,7 +419,13 @@ await page.evaluate(async () => {
 await sleep(600)
 await shot('t9-erinnerung')
 const banner = await page.evaluate(() => document.querySelector('[role=alert]')?.innerText ?? '')
-check('Banner: pro To-do einer, auch wenn mehrere verpasst sind', banner.includes('Erinnerung Eins') && banner.includes('2 weitere'), banner.replace(/\n/g, ' | '))
+const ringing = await db((db) => {
+  const pad = (n) => String(n).padStart(2, '0')
+  const d = new Date()
+  const now = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return db.todos.filter((t) => !t.done && !t.deleted && t.reminders.some((r) => r <= now)).toArray().then((l) => l.map((t) => `${t.title} ${t.reminders.join(',')}`))
+})
+check('Banner: pro To-do einer, auch wenn mehrere verpasst sind', banner.includes('Erinnerung Eins') && banner.includes('2 weitere'), `${banner.replace(/\n/g, ' | ')} – fällig: ${ringing.join(' / ')}`)
 await tapText('[role=alert] button', '1 Std.')
 await sleep(500)
 const r1 = await db((db) => db.todos.get('ring-1'))

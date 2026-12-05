@@ -263,3 +263,57 @@ describe('Backup mit Ausnahmetagen', () => {
     expect(b.checkins[1]).toMatchObject({ excused: true, reason: 'sonst' })
   })
 })
+
+describe('Backup mit Zielen und Training (Format 11)', () => {
+  const b = parseBackup(
+    JSON.stringify({
+      ...valid,
+      version: 11,
+      todos: [{ id: 't1', title: '🎯 Schuhe kaufen', scope: 'woche', date: '2026-12-02', reminders: [], goalRef: { goalId: 'g1', taskId: 'k1' }, done: false }],
+      bigGoals: [
+        {
+          id: 'g1', title: ' Halbmarathon ', emoji: '🏃', deadline: '2027-09-01', why: 'Gesundheit', order: 1,
+          milestones: [
+            { id: 'm1', title: 'Basis', due: '2027-01-31', tasks: [{ id: 'k1', title: 'Schuhe kaufen', done: true, doneAt: 5, todoId: 't1' }, { title: 'ohne id' }] },
+            { id: 'm2', title: 'Leer', tasks: [] },
+          ],
+        },
+        { id: 'g2', title: '' },
+      ],
+      periodGoals: [
+        { id: 'p1', title: 'Gym', scope: 'woche', period: '2026-12-02', target: 3, unit: 'Mal', amount: 2, done: false },
+        { id: 'p2', title: 'Buch', scope: 'monat', period: '2026-12-01', done: true },
+        { id: 'p3', title: 'kaputt', scope: 'jahr', period: '2026-12-01' },
+      ],
+      exercises: [{ id: 'e1', name: 'Bankdrücken', order: 1 }, { id: 'e2', name: 'Klimmzüge', bodyweight: true }],
+      workoutSets: [
+        { id: 's1', exerciseId: 'e1', date: '2026-12-02', weight: 80, reps: 8, createdAt: 1 },
+        { id: 's2', exerciseId: 'gibtsnicht', date: '2026-12-02', weight: 80, reps: 8 },
+        { id: 's3', exerciseId: 'e1', date: '2026-12-02', weight: -5, reps: 8 },
+        { id: 's4', exerciseId: 'e2', date: '2026-12-02', weight: 0, reps: 12 },
+      ],
+    }),
+  )
+  it('liest große Ziele samt Plan und räumt auf', () => {
+    expect(b.bigGoals).toHaveLength(1)
+    expect(b.bigGoals[0].title).toBe('Halbmarathon')
+    expect(b.bigGoals[0].milestones).toEqual([
+      { id: 'm1', title: 'Basis', due: '2027-01-31', tasks: [{ id: 'k1', title: 'Schuhe kaufen', done: true, doneAt: 5, todoId: 't1' }] },
+    ])
+    expect(b.todos[0].goalRef).toEqual({ goalId: 'g1', taskId: 'k1' })
+  })
+  it('liest Wochen- und Monatsziele (Woche auf den Montag)', () => {
+    expect(b.periodGoals.map((g) => [g.id, g.period, g.target ?? null, g.amount ?? null, g.done])).toEqual([
+      ['p1', '2026-11-30', 3, 2, false],
+      ['p2', '2026-12-01', null, null, true],
+    ])
+  })
+  it('liest Übungen und gültige Sätze', () => {
+    expect(b.exercises.map((e) => [e.name, !!e.bodyweight])).toEqual([['Bankdrücken', false], ['Klimmzüge', true]])
+    expect(b.workoutSets.map((s) => s.id)).toEqual(['s1', 's4'])
+  })
+  it('ältere Backups haben nichts davon', () => {
+    const old = parseBackup(JSON.stringify(valid))
+    expect([old.bigGoals, old.periodGoals, old.exercises, old.workoutSets]).toEqual([[], [], [], []])
+  })
+})

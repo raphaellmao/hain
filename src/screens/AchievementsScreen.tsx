@@ -5,6 +5,7 @@ import { combineMonthly, monthlyRates } from '../domain/stats'
 import { CATEGORIES, TIERS, type Achievement, type Category, type Tier } from '../domain/achievements'
 import { SPECIES_KEYS } from '../domain/species'
 import { openAchievementShare } from '../lib/shareSheet'
+import { SettingsButton } from '../components/SettingsButton'
 import { useAchievements } from '../app/achievements'
 import { navigate, paths } from '../app/router'
 import { IconChevronRight } from '../components/icons'
@@ -52,11 +53,14 @@ export function AchievementsScreen() {
   return (
     <div className="pb-nav">
       <header className="px-safe pt-safe">
-        <div className="pt-2 pb-3">
-          <p className="text-[13px] font-semibold tracking-wide text-muted uppercase">
-            {achieved.length} von {list.length} freigeschaltet
-          </p>
-          <h1 className="text-[32px] font-bold leading-tight">Erfolge</h1>
+        <div className="flex items-end justify-between gap-3 pt-2 pb-3">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold tracking-wide text-muted uppercase">
+              {achieved.length} von {list.length} freigeschaltet
+            </p>
+            <h1 className="text-[32px] font-bold leading-tight">Erfolge</h1>
+          </div>
+          <SettingsButton className="-mr-2" />
         </div>
         {/* Übersicht je Seltenheit */}
         <div className="grid grid-cols-4 gap-2">

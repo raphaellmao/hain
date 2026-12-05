@@ -83,6 +83,9 @@ git push -u origin main
 src/
   domain/      reine Fachlogik ohne React/Datenbank – hier wird gerechnet
     mood.ts      Stimmung: Schnitt, Verteilung, Zusammenhang mit Gewohnheiten
+    bigGoals.ts  große Ziele: Fortschritt, Plan lesen/schreiben, Anfrage an Claude
+    periodGoals.ts Wochen- und Monatsziele: Zeiträume, Bilanz
+    gym.ts       Training: Vergleich mit dem letzten Mal, Rekorde, 1RM-Schätzung
     templates.ts Vorlagen für neue Gewohnheiten
     routine.ts   Plan je Gewohnheit, Routinen (Gewohnheiten stapeln)
     perfect.ts   perfekte Tage und ihre Serie
@@ -98,7 +101,7 @@ src/
     species/     ein Erzeuger je Art (recursive.ts = gemeinsamer Baumkern)
     grove.ts     Begleitpflanzen des Hains ab H = 100
   garden/      Gartenszene: Licht und Farben, Himmel, Wiese, Tiere
-  screens/     Heute, To-dos, Garten, Erfolge, Detail, Formular, Einstellungen
+  screens/     Heute, To-dos, Ziele, Training, Garten, Erfolge, Detail, Formular, Einstellungen
   components/  wiederverwendbare Bausteine (Zeile, Heatmap, Kalender …)
     BottomSheet.tsx  Blatt von unten: Griff, Esc, Zurück-Geste, bleibt über der Tastatur
   app/         Router (Hash-URLs) und Aktionen mit Feedback
@@ -443,9 +446,48 @@ Pflanzenart und Startdatum bleiben frei. Direkt aufrufbar als `#/neu/<id>`, z. B
 `#/neu/wasser`. Gespeichert wird keine Verbindung zur Vorlage – es ist danach eine
 ganz normale Gewohnheit.
 
+## Navigation
+
+Sechs Reiter: **Heute · To-dos · Ziele · Training · Garten · Erfolge** (auch per Wischen).
+Die Einstellungen sitzen hinter dem Zahnrad oben rechts auf „Heute“ und „Erfolge“.
+
+## Ziele: Woche, Monat, langfristig
+
+Reiter „Ziele“ (`#/ziele`):
+
+- **Wochen- und Monatsziele** – frei formuliert, wahlweise mit Zahl („Gym 3 Mal“,
+  „Laufen 60 km“). Mit +/− hochzählen oder abhaken. Am Ende des Zeitraums zeigt die
+  Seite die Bilanz der Vorwoche/des Vormonats; „Offenes übernehmen“ trägt Unerledigtes
+  in den neuen Zeitraum. Gespeichert wird je Ziel der Zeitraum (Montag bzw. Monatserster).
+- **Große Ziele** – Ziel, Warum, Bis wann, Ausgangslage, Zeit pro Woche. Danach
+  entsteht mit Claude ein Plan aus Etappen und kleinen Aufträgen:
+  1. Hain baut die Anfrage (`buildPlanPrompt` in `domain/bigGoals.ts`) und gibt sie über
+     das Teilen-Menü an die Claude-App weiter (sonst: kopieren, claude.ai öffnen).
+  2. Claude stellt Rückfragen und antwortet am Ende mit einem Block im Format `HAIN-PLAN`
+     (`## Etappe | bis JJJJ-MM-TT`, darunter `- Auftrag`, erledigte als `- [x]`).
+  3. Antwort zurück in Hain einfügen → Vorschau → „Plan übernehmen“.
+  Der Leser (`parsePlan`) ist tolerant (Nummerierung, Fettdruck, Codeblöcke).
+  „Plan mit Claude überarbeiten“ schickt den aktuellen Stand samt Erledigtem mit;
+  gleichlautende Aufträge behalten ihren Haken. Kein API-Schlüssel, keine Kosten.
+- Ein Auftrag lässt sich mit „Diese Woche erledigen“ als Wochen-To-do einplanen;
+  Haken in den To-dos und im Ziel bleiben gleich (`Todo.goalRef`).
+
+## Training
+
+Reiter „Training“ (`#/training`): Übung wählen (Vorschläge oder eigene), jeden Satz mit
+Gewicht und Wiederholungen eintragen. Die Karte zeigt, was du **letztes Mal** gemacht
+hast, schlägt den passenden Satz vor und vergleicht Satz für Satz (▲ +2,5 kg / ▼ −1 Wdh).
+Darunter Volumen und geschätztes Maximum (1RM nach Epley) gegenüber dem letzten
+Training; 🏆 markiert einen neuen Bestwert. Übungen mit Körpergewicht (Klimmzüge, Dips)
+zählen Zusatzgewicht. Pro Übung (`#/uebung/:id`): Bestwerte, Verlaufskurve, alle
+Trainings. Vergangene Tage lassen sich nachtragen.
+
+Datenbank-Version 7 (Tabellen `bigGoals`, `periodGoals`, `exercises`, `workoutSets`),
+Backup-Format 11 – ältere Backups bleiben lesbar.
+
 ## Teilen
 
-- **Hain weitergeben** (Einstellungen → Teilen): QR-Code und Link zur App. Der Code
+- **Hain weitergeben** (Zahnrad → Einstellungen → Teilen): QR-Code und Link zur App. Der Code
   wird mit [uqr](https://github.com/unjs/uqr) erzeugt, erst beim Öffnen geladen und ist
   immer dunkel auf weiß, damit ihn jede Kamera liest. Daten werden dabei nicht geteilt.
 - **Garten als Bild** (Garten → Teilen-Knopf oben rechts, oder Einstellungen):

@@ -108,7 +108,7 @@ check('Lesen ist nicht betroffen', !(await rowText('Lesen')).includes('Ausgesetz
 check('Kein Hinweis auf „Heute“, sie ist vorbei', !(await body()).includes('Früher zurück'))
 
 // Ausnahme-Blatt für gestern: Abwesenheit erkannt, Zähler zählt sie nicht
-await page.evaluate(() => [...document.querySelectorAll('header button')][5].click())
+await page.evaluate(() => [...document.querySelectorAll('header button:not([aria-label="Einstellungen"])')][5].click())
 await sleep(400)
 await page.evaluate(() => [...document.querySelectorAll('main li')].find((li) => li.innerText.includes('Laufen')).querySelector('button[aria-label*="Details"]').click())
 await sleep(450)
@@ -125,7 +125,7 @@ await sleep(600)
 check('Zurück schließt nur das Blatt', !(await sheetOpen()) && (await page.evaluate(() => location.hash === '' || location.hash === '#/')))
 
 // ── Ab heute für alle ────────────────────────────────────────────────────────
-await page.evaluate(() => [...document.querySelectorAll('header button')][6].click())
+await page.evaluate(() => [...document.querySelectorAll('header button:not([aria-label="Einstellungen"])')][6].click())
 await sleep(400)
 await page.evaluate(() => [...document.querySelectorAll('main li')].find((li) => li.innerText.includes('Lesen')).querySelector('button[aria-label*="Details"]').click())
 await sleep(450)

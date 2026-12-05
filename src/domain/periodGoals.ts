@@ -1,0 +1,66 @@
+/**
+ * Wochen- und Monatsziele: frei formuliert, abhaken oder mit Zahl („3 × Gym“).
+ * Eine Woche beginnt am Montag, ein Monat am Ersten – `period` ist dieser Tag.
+ */
+import { addDays, daysInMonth, diffDays, formatMonthYear, shiftMonth, startOfWeek, type DateStr } from './dates'
+import type { PeriodGoal, PeriodScope } from './types'
+
+export const PERIOD_TITLE_MAX = 120
+export const PERIOD_UNIT_SUGGESTIONS = ['Mal', 'km', 'Seiten', 'Trainings', 'Stunden', 'Bücher', '€']
+
+/** Beginn der Woche bzw. des Monats, in dem `day` liegt */
+export const periodOf = (scope: PeriodScope, day: DateStr): DateStr => (scope === 'woche' ? startOfWeek(day) : `${day.slice(0, 7)}-01`)
+
+export const shiftPeriod = (scope: PeriodScope, period: DateStr, n: number): DateStr =>
+  scope === 'woche' ? addDays(period, 7 * n) : `${shiftMonth(period.slice(0, 7), n)}-01`
+
+/** Letzter Tag der Woche bzw. des Monats */
+export const periodEnd = (scope: PeriodScope, period: DateStr): DateStr =>
+  scope === 'woche' ? addDays(period, 6) : addDays(period, daysInMonth(period.slice(0, 7)) - 1)
+
+/** Verbleibende Tage einschließlich heute */
+export const daysLeftIn = (scope: PeriodScope, period: DateStr, today: DateStr) => diffDays(today, periodEnd(scope, period)) + 1
+
+export const isReached = (g: Pick<PeriodGoal, 'target' | 'amount' | 'done'>) =>
+  g.target !== undefined ? (g.amount ?? 0) >= g.target - 1e-9 : g.done
+
+/** Kalenderwoche nach ISO 8601 (Woche mit dem ersten Donnerstag ist KW 1) */
+export function isoWeek(day: DateStr): number {
+  const thursday = addDays(startOfWeek(day), 3)
+  const jan1 = `${thursday.slice(0, 4)}-01-01`
+  return Math.floor(diffDays(jan1, thursday) / 7) + 1
+}
+
+const fmtShort = (d: DateStr) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`
+
+/** „KW 49 · 30.11.–6.12.“ bzw. „Dezember 2026“ */
+export function periodLabel(scope: PeriodScope, period: DateStr): string {
+  if (scope === 'monat') return formatMonthYear(period)
+  return `KW ${isoWeek(period)} · ${fmtShort(period)}–${fmtShort(periodEnd('woche', period))}`
+}
+
+/** Ziele eines Zeitraums, in ihrer Reihenfolge */
+export const goalsIn = (goals: PeriodGoal[], scope: PeriodScope, period: DateStr) =>
+  goals.filter((g) => g.scope === scope && g.period === period).sort((a, b) => a.order - b.order)
+
+export function tally(goals: PeriodGoal[]): { reached: number; total: number } {
+  return { reached: goals.filter(isReached).length, total: goals.length }
+}
+
+/** Zeiträume, in denen mindestens `min` Ziele standen und alle erreicht wurden (für Erfolge) */
+export function perfectPeriods(goals: PeriodGoal[], scope: PeriodScope, min = 2): number {
+  const by = new Map<DateStr, PeriodGoal[]>()
+  for (const g of goals) {
+    if (g.scope !== scope) continue
+    by.set(g.period, [...(by.get(g.period) ?? []), g])
+  }
+  let n = 0
+  for (const list of by.values()) if (list.length >= min && list.every(isReached)) n++
+  return n
+}
+
+/** „2 / 3 Mal“ */
+export function amountLabel(g: Pick<PeriodGoal, 'target' | 'amount' | 'unit'>): string {
+  const f = (v: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(v)
+  return `${f(g.amount ?? 0)} / ${f(g.target ?? 0)}${g.unit ? ` ${g.unit}` : ''}`
+}

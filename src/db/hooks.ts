@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './schema'
 import { type DateStr, eachDay, logicalToday } from '../domain/dates'
-import { type Absence, type Habit, type Mood, type Routine, type Settings, type Todo, DEFAULT_SETTINGS } from '../domain/types'
+import { type Absence, type BigGoal, type Exercise, type Habit, type Mood, type PeriodGoal, type Routine, type Settings, type Todo, type WorkoutSet, DEFAULT_SETTINGS } from '../domain/types'
 import type { ExcuseReason } from '../domain/excuse'
 import type { TickStats } from '../domain/achievements'
 
@@ -161,6 +161,34 @@ export function useDayNote(date: DateStr): string | undefined {
   const result = useLiveQuery(async () => ({ date, note: (await db.dayEntries.get(date))?.note ?? '' }), [date])
   // Nach einem Datumswechsel liefert useLiveQuery kurz noch das alte Ergebnis
   return result?.date === date ? result.note : undefined
+}
+
+/** Große Ziele in ihrer Reihenfolge (ohne gelöschte) */
+export function useBigGoals(): BigGoal[] | undefined {
+  return useLiveQuery(async () => (await db.bigGoals.orderBy('order').toArray()).filter((g) => !g.deleted))
+}
+
+/** null = gibt es nicht (mehr) */
+export function useBigGoal(id: string): BigGoal | null | undefined {
+  return useLiveQuery(async () => {
+    const g = await db.bigGoals.get(id)
+    return g && !g.deleted ? g : null
+  }, [id])
+}
+
+/** Alle Wochen- und Monatsziele (ohne gelöschte) */
+export function usePeriodGoals(): PeriodGoal[] | undefined {
+  return useLiveQuery(async () => (await db.periodGoals.toArray()).filter((g) => !g.deleted))
+}
+
+/** Übungen in ihrer Reihenfolge (ohne gelöschte) */
+export function useExercises(): Exercise[] | undefined {
+  return useLiveQuery(async () => (await db.exercises.orderBy('order').toArray()).filter((e) => !e.deleted))
+}
+
+/** Alle Sätze (ohne gelöschte) – auch nach Jahren nur einige tausend kleine Objekte */
+export function useWorkoutSets(): WorkoutSet[] | undefined {
+  return useLiveQuery(async () => (await db.workoutSets.toArray()).filter((s) => !s.deleted))
 }
 
 /** Alle nicht gelöschten To-dos (undefined = lädt noch). */
