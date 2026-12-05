@@ -23,6 +23,7 @@ import { MoodPicker } from '../components/MoodPicker'
 import { HABIT_TEMPLATES } from '../domain/templates'
 import { ReviewCard } from '../components/ReviewCard'
 import { TodayTodos } from '../components/TodayTodos'
+import { TodayHub } from '../components/TodayHub'
 import { Tree } from '../tree/Tree'
 import { SettingsButton } from '../components/SettingsButton'
 
@@ -150,6 +151,7 @@ export function TodayScreen() {
         {isToday && <AbsenceBanner today={today} />}
         {isToday && <ReviewCard today={today} />}
         {isToday && <TodayTodos today={today} />}
+        {isToday && <TodayHub today={today} />}
 
         <AnimatePresence>
           {allDone && (
@@ -255,6 +257,7 @@ function EmptyState({ today }: { today: DateStr }) {
       <div className="w-full text-left">
         <ReviewCard today={today} />
         <TodayTodos today={today} />
+        <TodayHub today={today} />
       </div>
       <div className="size-44">
         <Tree seed={7} color="koralle" g={1.5} className="size-full" />

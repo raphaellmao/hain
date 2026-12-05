@@ -203,11 +203,51 @@ export function countRecords(sets: WorkoutSet[]): number {
 /** Tage mit mindestens einem Satz */
 export const trainingDays = (sets: WorkoutSet[]) => new Set(sets.filter((s) => !s.deleted).map((s) => s.date))
 
-/** Vorschlag für den nächsten Satz: wie der letzte heute, sonst wie der passende vom letzten Mal */
+export interface Progression {
+  /** mehr Gewicht · eine Wiederholung mehr (ohne Zusatzgewicht) · Gewicht halten, bis alle Sätze sitzen */
+  kind: 'gewicht' | 'wdh' | 'halten'
+  weight: number
+  reps: number
+  /** kurzer Hinweis für die Karte */
+  text: string
+}
+
+/** Sinnvoller Gewichtssprung: Kurzhanteln unter 20 kg gibt es meist in 2-kg-Schritten, Scheiben in 2,5 */
+export const progressionStep = (weight: number) => (weight < 20 ? 2 : WEIGHT_STEP)
+
+/**
+ * Doppelte Progression, ganz schlicht: Hat beim letzten Training jeder Satz mit dem
+ * Arbeitsgewicht (dem höchsten) die Wiederholungen des ersten davon erreicht, ist
+ * heute mehr Gewicht dran – ohne Zusatzgewicht eine Wiederholung mehr. Sonst:
+ * Gewicht halten, bis alle Sätze sitzen.
+ */
+export function progressionFor(prev: Session | null, bodyweight = false): Progression | null {
+  if (!prev || prev.sets.length === 0) return null
+  const top = Math.max(...prev.sets.map((s) => s.weight))
+  const work = prev.sets.filter((s) => s.weight === top)
+  const target = work[0].reps
+  const allSets = work.length > 1 ? 'alle Sätze mit ' : ''
+  if (work.every((s) => s.reps >= target)) {
+    if (bodyweight && top === 0) {
+      return { kind: 'wdh', weight: 0, reps: target + 1, text: `Letztes Mal ${allSets}${target} Wdh geschafft – heute eine mehr: ${target + 1}` }
+    }
+    const next = round(top + progressionStep(top))
+    return { kind: 'gewicht', weight: next, reps: target, text: `Letztes Mal ${allSets}${formatNum(top)} kg × ${target} geschafft – heute ${formatNum(next)} kg probieren` }
+  }
+  const load = bodyweight && top === 0 ? 'Körpergewicht' : `${formatNum(top)} kg`
+  return {
+    kind: 'halten',
+    weight: top,
+    reps: target,
+    text: `Letztes Mal ${work.map((s) => s.reps).join(' · ')} Wdh – bleib bei ${load}, bis jeder Satz ${target} schafft`,
+  }
+}
+
+/** Vorschlag für den nächsten Satz: wie der letzte heute, sonst nach der Progression vom letzten Mal */
 export function suggestSet(today: WorkoutSet[], prev: Session | null, bodyweight = false): { weight: number; reps: number } {
   const last = today.at(-1)
   if (last) return { weight: last.weight, reps: last.reps }
-  const p = compareTarget(prev, 0)
+  const p = progressionFor(prev, bodyweight)
   if (p) return { weight: p.weight, reps: p.reps }
   return { weight: bodyweight ? 0 : 20, reps: 10 }
 }

@@ -488,6 +488,19 @@ Trainings. Vergangene Tage lassen sich nachtragen.
 bleibt die Einteilung auch in „Letzte Trainings“ erhalten. Gruppierung in `domain/workouts.ts`
 (`dayGroups`). Workout löschen lässt Übungen und Sätze stehen.
 
+**Progression** (`progressionFor` in `domain/gym.ts`): Hat beim letzten Training jeder Satz
+mit dem Arbeitsgewicht die Wiederholungen des ersten erreicht, schlägt die Karte mehr Gewicht
+vor (+2,5 kg, unter 20 kg +2 kg; ohne Zusatzgewicht eine Wiederholung mehr), sonst „Gewicht
+halten“. Eingetragene Sätze lassen sich antippen und im Blatt ändern oder löschen.
+
+## Heute als Zentrale
+
+Unter den To-dos zeigt „Heute“ (`components/TodayHub.tsx`), was bei Training und Zielen dran
+ist: das Workout, dessen letztes Training am längsten her ist (mit „Starten“), den Stand der
+Wochenziele und den nächsten Auftrag des großen Ziels (direkt abhakbar). Der Wochenrückblick
+enthält zusätzlich die Ziele der Woche, erledigte Aufträge und das Training (Tage, Volumen zur
+Vorwoche, Workouts, neue Bestwerte).
+
 Datenbank-Version 8 (Tabellen `bigGoals`, `periodGoals`, `exercises`, `workoutSets`, `workouts`),
 Backup-Format 12 – ältere Backups bleiben lesbar.
 

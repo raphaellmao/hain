@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlanPrompt, deadlineLabel, goalProgress, nextTask, parseDate, parsePlan, planToText, toMilestones } from './bigGoals'
+import { buildPlanPrompt, deadlineLabel, goalProgress, nextTask, parseDate, parsePlan, planToText, tasksDoneIn, toMilestones } from './bigGoals'
 import type { Milestone } from './types'
 
 const CLAUDE_ANSWER = `Super, danke für die Antworten! Hier ist dein Plan:
@@ -121,5 +121,21 @@ describe('Anfrage an Claude', () => {
     )
     expect(p).toContain('## A | bis 2027-01-01\n- [x] Erledigt\n- Offen')
     expect(p).toContain('1 von 2 Aufträgen')
+  })
+})
+
+describe('Aufträge einer Woche', () => {
+  it('findet abgehakte Aufträge nach Ortsdatum', () => {
+    const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
+    const goal = {
+      id: 'g', title: 'Ziel', emoji: '🏃', order: 1, deleted: false, createdAt: 1, updatedAt: 1,
+      milestones: [{ id: 'm', title: 'M', tasks: [
+        { id: 'a', title: 'vor der Woche', done: true, doneAt: at(2026, 11, 29, 23) },
+        { id: 'b', title: 'Montag früh', done: true, doneAt: at(2026, 11, 30, 0) },
+        { id: 'c', title: 'Sonntag spät', done: true, doneAt: at(2026, 12, 6, 23) },
+        { id: 'd', title: 'offen', done: false },
+      ] }],
+    }
+    expect(tasksDoneIn([goal], '2026-11-30', '2026-12-06').map((x) => x.task.id)).toEqual(['b', 'c'])
   })
 })

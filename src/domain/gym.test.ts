@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestSet, compareSessions, compareTarget, countRecords, deltaTo, e1rm, formatSet, formatWeight, isRecord, parseWeight, previousSession, recordsOf, sessionsOf, signed, suggestSet, trainingDays } from './gym'
+import { bestSet, compareSessions, compareTarget, countRecords, deltaTo, e1rm, formatSet, formatWeight, isRecord, parseWeight, previousSession, progressionFor, recordsOf, sessionsOf, signed, suggestSet, trainingDays } from './gym'
 import type { WorkoutSet } from './types'
 
 let t = 0
@@ -75,6 +75,32 @@ describe('Trainings', () => {
     expect(suggestSet([], previousSession(sessions, '2026-12-05'))).toEqual({ weight: 80, reps: 8 })
     expect(suggestSet([sessions[0].sets[0]], null)).toEqual({ weight: 82.5, reps: 6 })
     expect(suggestSet([], null, true)).toEqual({ weight: 0, reps: 10 })
+  })
+})
+
+describe('Progression', () => {
+  const sess = (date: string, ...s: [number, number][]) => ({ date, sets: s.map(([w, r]) => set(date, w, r)) })
+  it('alle Sätze geschafft → mehr Gewicht (2,5 kg, unter 20 kg 2 kg)', () => {
+    const p = progressionFor(sess('2026-12-02', [80, 8], [80, 8], [80, 8]))
+    expect(p).toMatchObject({ kind: 'gewicht', weight: 82.5, reps: 8 })
+    expect(p?.text).toBe('Letztes Mal alle Sätze mit 80 kg × 8 geschafft – heute 82,5 kg probieren')
+    expect(progressionFor(sess('2026-12-02', [14, 12], [14, 12]))).toMatchObject({ kind: 'gewicht', weight: 16, reps: 12 })
+  })
+  it('Aufwärmsätze zählen nicht, nur das Arbeitsgewicht', () => {
+    expect(progressionFor(sess('2026-12-02', [40, 10], [80, 6], [80, 6]))).toMatchObject({ kind: 'gewicht', weight: 82.5, reps: 6 })
+  })
+  it('ein Satz eingebrochen → Gewicht halten', () => {
+    const p = progressionFor(sess('2026-12-02', [80, 8], [80, 8], [80, 6]))
+    expect(p).toMatchObject({ kind: 'halten', weight: 80, reps: 8 })
+    expect(p?.text).toBe('Letztes Mal 8 · 8 · 6 Wdh – bleib bei 80 kg, bis jeder Satz 8 schafft')
+  })
+  it('Körpergewicht → eine Wiederholung mehr', () => {
+    expect(progressionFor(sess('2026-12-02', [0, 10], [0, 10]), true)).toMatchObject({ kind: 'wdh', weight: 0, reps: 11 })
+    expect(progressionFor(sess('2026-12-02', [0, 10], [0, 7]), true)?.text).toContain('bleib bei Körpergewicht')
+  })
+  it('ohne letztes Training kein Hinweis; Vorschlag folgt der Progression', () => {
+    expect(progressionFor(null)).toBeNull()
+    expect(suggestSet([], sess('2026-12-02', [60, 5], [60, 5]))).toEqual({ weight: 62.5, reps: 5 })
   })
 })
 

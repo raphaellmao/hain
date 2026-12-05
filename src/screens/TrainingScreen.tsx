@@ -3,7 +3,8 @@ import { navigate, paths } from '../app/router'
 import { useExercises, useToday, useWorkouts, useWorkoutSets } from '../db/hooks'
 import { addDays, formatDayMonth, formatLong, formatWeekdayShort, type DateStr } from '../domain/dates'
 import { bestSet, formatNum, formatSet, sessionsOf, volumeOf, type Session } from '../domain/gym'
-import { dayGroups, dayTitle, lastWorkoutDate, type PendingEntry } from '../domain/workouts'
+import { dayGroups, dayTitle, lastWorkoutDate } from '../domain/workouts'
+import { addPending, pendingFor, removePending, startWorkout, usePendingVersion } from '../lib/trainingPending'
 import type { Exercise, Workout, WorkoutSet } from '../domain/types'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ExercisePickerSheet } from '../components/ExercisePickerSheet'
@@ -11,9 +12,6 @@ import { WorkoutSheet } from '../components/WorkoutSheet'
 import { SheetLayer } from '../components/SheetLayer'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/icons'
 import { tick } from '../lib/haptics'
-
-/** Übungen, die an einem Tag dazugenommen, aber noch ohne Satz sind – bleibt beim Reiterwechsel erhalten */
-const pending = new Map<DateStr, PendingEntry[]>()
 
 const sectionTitle = 'mb-1 px-1 text-[13px] font-semibold tracking-wide text-muted uppercase'
 
@@ -28,8 +26,8 @@ export function TrainingScreen() {
   const [picking, setPicking] = useState<{ workoutId?: string } | null>(null)
   /** Workout-Blatt offen: neu (ohne workout) oder bearbeiten */
   const [editing, setEditing] = useState<{ workout?: Workout } | null>(null)
-  // Zähler für die noch leeren Übungen (die liegen außerhalb von React)
-  const [pendingRev, setPendingRev] = useState(0)
+  // Zähler für die noch leeren Übungen (die liegen außerhalb von React, auch „Heute“ kann welche anlegen)
+  const pendingRev = usePendingVersion()
 
   const byExercise = useMemo(() => {
     const m = new Map<string, Session[]>()
@@ -39,7 +37,7 @@ export function TrainingScreen() {
 
   const daySets = useMemo(() => (sets ?? []).filter((s) => s.date === day), [sets, day])
   const groups = useMemo(
-    () => (exercises && workouts ? dayGroups(daySets, pending.get(day) ?? [], workouts, exercises) : []),
+    () => (exercises && workouts ? dayGroups(daySets, pendingFor(day), workouts, exercises) : []),
     // pendingRev: neu berechnen, wenn eine Übung dazukam oder wegfiel
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [daySets, exercises, workouts, day, pendingRev],
@@ -53,20 +51,9 @@ export function TrainingScreen() {
   const toStart = workouts.filter((w) => !started.has(w.id))
   const hasHeadings = groups.some((g) => g.workout)
 
-  function addPending(entries: PendingEntry[]) {
-    const ids = new Set(entries.map((e) => e.id))
-    pending.set(day, [...(pending.get(day) ?? []).filter((x) => !ids.has(x.id)), ...entries])
-    setPendingRev((n) => n + 1)
-  }
-
-  function removePending(id: string) {
-    pending.set(day, (pending.get(day) ?? []).filter((x) => x.id !== id))
-    setPendingRev((n) => n + 1)
-  }
-
-  function startWorkout(w: Workout) {
+  function start(w: Workout) {
     tick()
-    addPending(w.exerciseIds.filter((id) => !dayIds.includes(id) && exercises!.some((e) => e.id === id)).map((id) => ({ id, workoutId: w.id })))
+    startWorkout(day, w, dayIds)
   }
 
   const isToday = day === today
@@ -134,7 +121,7 @@ export function TrainingScreen() {
                 today={today}
                 sessions={byExercise.get(e.id) ?? []}
                 workoutId={g.workout?.id}
-                onRemove={() => removePending(e.id)}
+                onRemove={() => removePending(day, e.id)}
               />
             ))}
             {g.workout && (
@@ -155,7 +142,7 @@ export function TrainingScreen() {
                 const last = lastWorkoutDate(sets, w.id, day)
                 return (
                   <li key={w.id} className="flex items-stretch overflow-hidden rounded-2xl bg-surface" data-workout={w.name}>
-                    <button type="button" onClick={() => startWorkout(w)} disabled={names.length === 0} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left disabled:opacity-50" aria-label={`${w.name} starten`}>
+                    <button type="button" onClick={() => start(w)} disabled={names.length === 0} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left disabled:opacity-50" aria-label={`${w.name} starten`}>
                       <span className="text-[28px]" aria-hidden>
                         {w.emoji}
                       </span>
@@ -259,7 +246,7 @@ export function TrainingScreen() {
             sessions={byExercise}
             exclude={dayIds}
             onPick={(id) => {
-              addPending([{ id, workoutId: picking.workoutId }])
+              addPending(day, [{ id, workoutId: picking.workoutId }])
               setPicking(null)
             }}
             onClose={() => setPicking(null)}

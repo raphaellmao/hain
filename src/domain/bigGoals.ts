@@ -8,7 +8,7 @@
  *   - Laufschuhe kaufen
  *   - [x] Erledigtes bleibt beim Überarbeiten so markiert
  */
-import { addDays, diffDays, type DateStr } from './dates'
+import { addDays, diffDays, toDateStr, type DateStr } from './dates'
 import type { BigGoal, GoalTask, Milestone } from './types'
 
 export const GOAL_TITLE_MAX = 120
@@ -42,6 +42,21 @@ export function nextTask(g: Pick<BigGoal, 'milestones'>): { milestone: Milestone
     if (task) return { milestone, task }
   }
   return null
+}
+
+/** Aufträge, die zwischen `from` und `to` (einschließlich, Ortszeit) abgehakt wurden */
+export function tasksDoneIn(goals: BigGoal[], from: DateStr, to: DateStr): { goal: BigGoal; task: GoalTask }[] {
+  const out: { goal: BigGoal; task: GoalTask }[] = []
+  for (const goal of goals) {
+    for (const m of goal.milestones) {
+      for (const task of m.tasks) {
+        if (!task.done || task.doneAt === undefined) continue
+        const d = toDateStr(new Date(task.doneAt))
+        if (d >= from && d <= to) out.push({ goal, task })
+      }
+    }
+  }
+  return out.sort((a, b) => (a.task.doneAt ?? 0) - (b.task.doneAt ?? 0))
 }
 
 /** „noch 3 Wochen“, „morgen“, „seit 2 Tagen vorbei“ */

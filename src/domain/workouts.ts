@@ -3,7 +3,8 @@
  * Gespeichert wird nur die Zusammenstellung; welche Übung an einem Tag zu
  * welchem Workout gehörte, steht am Satz (`workoutId`).
  */
-import type { DateStr } from './dates'
+import { addDays, type DateStr } from './dates'
+import { isRecord, scoreOf, sessionsOf, volumeOf } from './gym'
 import type { Exercise, Workout, WorkoutSet } from './types'
 
 export const WORKOUT_NAME_MAX = 40
@@ -81,6 +82,65 @@ export function lastWorkoutDate(sets: WorkoutSet[], workoutId: string, before?: 
 /** Wie oft das Workout trainiert wurde (Tage) */
 export function workoutDays(sets: WorkoutSet[], workoutId: string): number {
   return new Set(sets.filter((s) => s.workoutId === workoutId).map((s) => s.date)).size
+}
+
+/**
+ * Welches Workout ist als Nächstes dran? Das, dessen letztes Training am längsten
+ * her ist (noch nie trainierte zuerst, dann nach Reihenfolge) – so wechseln sich
+ * „Arme“, „Brust“, „Beine“ von selbst ab. Heute schon trainierte zählen nicht.
+ */
+export function nextWorkout(workouts: Workout[], sets: WorkoutSet[], today: DateStr): { workout: Workout; last: DateStr | null } | null {
+  let best: { workout: Workout; last: DateStr | null } | null = null
+  for (const w of [...workouts].sort((a, b) => a.order - b.order)) {
+    if (w.exerciseIds.length === 0) continue
+    if (sets.some((s) => s.workoutId === w.id && s.date === today)) continue
+    const last = lastWorkoutDate(sets, w.id, today)
+    if (!best || (last ?? '') < (best.last ?? '')) best = { workout: w, last }
+  }
+  return best
+}
+
+export interface WeekTraining {
+  days: number
+  sets: number
+  volume: number
+  /** Vorwoche zum Vergleich */
+  prevDays: number
+  prevVolume: number
+  /** Workouts der Woche mit Anzahl der Tage („💪 Arme“ ×2) */
+  workouts: { workout: Workout; days: number }[]
+  /** neue Bestwerte der Woche, je Übung der beste */
+  records: { exercise: Exercise; set: WorkoutSet }[]
+}
+
+/** Training einer Woche (Montag bis Sonntag) für den Wochenrückblick */
+export function weekTraining(sets: WorkoutSet[], exercises: Exercise[], workouts: Workout[], monday: DateStr): WeekTraining {
+  const end = addDays(monday, 6)
+  const inWeek = (d: DateStr, from: DateStr, to: DateStr) => d >= from && d <= to
+  const week = sets.filter((s) => !s.deleted && inWeek(s.date, monday, end))
+  const prev = sets.filter((s) => !s.deleted && inWeek(s.date, addDays(monday, -7), addDays(monday, -1)))
+
+  const wDays = new Map<string, Set<DateStr>>()
+  for (const s of week) if (s.workoutId) wDays.set(s.workoutId, (wDays.get(s.workoutId) ?? new Set()).add(s.date))
+  const byW = new Map(workouts.map((w) => [w.id, w]))
+
+  const records: WeekTraining['records'] = []
+  for (const ex of exercises) {
+    const sessions = sessionsOf(sets, ex.id)
+    let best: WorkoutSet | null = null
+    for (const s of week) if (s.exerciseId === ex.id && isRecord(s, sessions) && (!best || scoreOf(s) > scoreOf(best))) best = s
+    if (best) records.push({ exercise: ex, set: best })
+  }
+
+  return {
+    days: new Set(week.map((s) => s.date)).size,
+    sets: week.length,
+    volume: volumeOf(week),
+    prevDays: new Set(prev.map((s) => s.date)).size,
+    prevVolume: volumeOf(prev),
+    workouts: [...wDays.entries()].filter(([id]) => byW.has(id)).map(([id, d]) => ({ workout: byW.get(id)!, days: d.size })),
+    records,
+  }
 }
 
 /** „Arme, Brust“ – Überschriften eines vergangenen Tages, dazu einzelne Übungen ohne Workout */

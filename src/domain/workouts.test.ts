@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayGroups, dayTitle, lastWorkoutDate, workoutDays, WORKOUT_PRESETS } from './workouts'
+import { dayGroups, dayTitle, lastWorkoutDate, nextWorkout, weekTraining, workoutDays, WORKOUT_PRESETS } from './workouts'
 import { EXERCISE_PRESETS } from './gym'
 import type { Exercise, Workout, WorkoutSet } from './types'
 
@@ -46,5 +46,34 @@ describe('Workouts', () => {
     expect(lastWorkoutDate(sets, 'arme', '2026-12-04')).toBe('2026-12-01')
     expect(lastWorkoutDate(sets, 'brust')).toBeNull()
     expect(workoutDays(sets, 'arme')).toBe(2)
+  })
+
+  it('nächstes Workout: das am längsten nicht trainierte, nie trainierte zuerst', () => {
+    const beine = { ...wo('beine', 'Beine', ['bank']), order: 3 }
+    const leer = { ...wo('leer', 'Leer', []), order: 0 }
+    const sets = [set('curl', '2026-12-01', 'arme'), set('bank', '2026-12-03', 'brust')]
+    expect(nextWorkout([arme, brust, beine, leer], sets, '2026-12-05')?.workout.id).toBe('beine')
+    const sets2 = [...sets, set('bank', '2026-12-04', 'beine')]
+    expect(nextWorkout([arme, brust, beine], sets2, '2026-12-05')).toEqual({ workout: arme, last: '2026-12-01' })
+    // heute schon trainiert → nicht mehr vorgeschlagen
+    expect(nextWorkout([arme], [set('curl', '2026-12-05', 'arme')], '2026-12-05')).toBeNull()
+  })
+
+  it('Training einer Woche mit Vergleich und neuen Bestwerten', () => {
+    const w = (exerciseId: string, date: string, weight: number, reps: number, workoutId?: string): WorkoutSet => ({ ...set(exerciseId, date, workoutId), weight, reps })
+    const sets = [
+      w('bank', '2026-11-25', 80, 8, 'brust'),
+      w('bank', '2026-11-25', 80, 8, 'brust'),
+      w('bank', '2026-12-01', 82.5, 8, 'brust'),
+      w('bank', '2026-12-01', 82.5, 7, 'brust'),
+      w('curl', '2026-12-03', 20, 10, 'arme'),
+      w('curl', '2026-12-05', 20, 10, 'arme'),
+      w('bank', '2026-12-08', 90, 5),
+    ]
+    const t = weekTraining(sets, exercises, [arme, brust], '2026-11-30')
+    expect([t.days, t.sets, t.volume, t.prevDays, t.prevVolume]).toEqual([3, 4, 82.5 * 15 + 400, 1, 1280])
+    expect(t.workouts.map((x) => [x.workout.id, x.days])).toEqual([['brust', 1], ['arme', 2]])
+    // Bankdrücken 82,5 × 8 schlägt die Vorwoche; Curls am 5. nur gleich gut → kein Rekord, am 3. erstes Mal → kein Rekord
+    expect(t.records.map((r) => [r.exercise.id, r.set.weight, r.set.reps])).toEqual([['bank', 82.5, 8]])
   })
 })

@@ -1,7 +1,11 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { markReviewSeen, useWeekReview } from '../app/review'
 import { goBack, navigate, paths } from '../app/router'
-import { useMoodMap, useToday } from '../db/hooks'
+import { useBigGoals, useExercises, useMoodMap, usePeriodGoals, useToday, useWorkouts, useWorkoutSets } from '../db/hooks'
+import { tasksDoneIn } from '../domain/bigGoals'
+import { formatNum, formatSet, percentChange } from '../domain/gym'
+import { amountLabel, goalsIn, isReached } from '../domain/periodGoals'
+import { weekTraining } from '../domain/workouts'
 import { formatMood, moodEmoji, moodSummary } from '../domain/mood'
 import { moveTodosToWeek } from '../db/repo'
 import { addDays, formatDayMonth, startOfWeek, WEEKDAYS_MON0, type DateStr } from '../domain/dates'
@@ -125,10 +129,120 @@ function Content({ review, today }: { review: WeekReview; today: DateStr }) {
         </section>
       )}
 
+      <WeekGoals monday={review.monday} />
+      <WeekTrainingCard monday={review.monday} />
+
       {review.habits.length > 0 && <HabitList habits={review.habits} />}
 
       <LeftOver review={review} today={today} />
     </main>
+  )
+}
+
+/** Wochenziele der Woche (erreicht oder nicht) und abgehakte Aufträge der großen Ziele */
+function WeekGoals({ monday }: { monday: DateStr }) {
+  const periodGoals = usePeriodGoals()
+  const bigGoals = useBigGoals()
+  if (!periodGoals || !bigGoals) return null
+  const goals = goalsIn(periodGoals, 'woche', monday)
+  const tasks = tasksDoneIn(bigGoals, monday, addDays(monday, 6))
+  if (goals.length === 0 && tasks.length === 0) return null
+  const reached = goals.filter(isReached).length
+
+  return (
+    <section className="rounded-3xl bg-surface p-4" data-review="ziele">
+      <h2 className="text-[13px] font-semibold tracking-wide text-muted uppercase">
+        🎯 Ziele der Woche{goals.length > 0 && ` · ${reached} von ${goals.length} erreicht`}
+      </h2>
+      {goals.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {goals.map((g) => (
+            <li key={g.id} className="flex items-baseline justify-between gap-3 text-[15px]">
+              <span className={`truncate ${isReached(g) ? '' : 'text-muted'}`}>
+                <span aria-hidden>{isReached(g) ? '✅' : '◻️'}</span> {g.title}
+              </span>
+              {g.target !== undefined && <span className="shrink-0 text-[14px] text-muted tabular-nums">{amountLabel(g)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {tasks.length > 0 && (
+        <>
+          <p className="mt-3 text-[14px] font-semibold">
+            {tasks.length} {tasks.length === 1 ? 'Auftrag' : 'Aufträge'} für große Ziele erledigt
+          </p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {tasks.slice(0, 6).map(({ goal, task }) => (
+              <li key={task.id} className="truncate text-[14px] text-muted">
+                <span aria-hidden>{goal.emoji}</span> {task.title}
+              </li>
+            ))}
+            {tasks.length > 6 && <li className="text-[14px] text-muted">… und {tasks.length - 6} weitere</li>}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Training der Woche: Tage, Volumen gegen die Vorwoche, Workouts, neue Bestwerte */
+function WeekTrainingCard({ monday }: { monday: DateStr }) {
+  const sets = useWorkoutSets()
+  const exercises = useExercises()
+  const workouts = useWorkouts()
+  const t = useMemo(() => (sets && exercises && workouts ? weekTraining(sets, exercises, workouts, monday) : null), [sets, exercises, workouts, monday])
+  if (!t || (t.days === 0 && t.prevDays === 0)) return null
+  const change = t.prevVolume > 0 && t.volume > 0 ? percentChange(t.volume, t.prevVolume) : null
+
+  return (
+    <section className="rounded-3xl bg-surface p-4" data-review="training">
+      <h2 className="text-[13px] font-semibold tracking-wide text-muted uppercase">🏋️ Training</h2>
+      {t.days === 0 ? (
+        <p className="mt-1.5 text-[15px] text-muted">Diese Woche kein Training – in der Woche davor {t.prevDays === 1 ? 'ein Tag' : `${t.prevDays} Tage`}.</p>
+      ) : (
+        <>
+          <p className="mt-1.5 text-[22px] leading-tight font-bold tabular-nums">
+            {t.days} {t.days === 1 ? 'Tag' : 'Tage'} · {t.sets} Sätze
+          </p>
+          <p className="text-[14px] text-muted tabular-nums">
+            {t.volume > 0 && `${formatNum(t.volume)} kg bewegt`}
+            {change !== null && (
+              <span className={change > 0 ? 'text-accent' : change < 0 ? 'text-danger' : ''}>
+                {' '}
+                ({change > 0 ? '+' : change < 0 ? '−' : '±'}
+                {Math.abs(change)} % zur Vorwoche)
+              </span>
+            )}
+            {t.volume === 0 && `Vorwoche: ${t.prevDays} ${t.prevDays === 1 ? 'Tag' : 'Tage'}`}
+          </p>
+          {t.workouts.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {t.workouts.map(({ workout, days }) => (
+                <span key={workout.id} className="rounded-full bg-surface-2 px-3 py-1 text-[14px]">
+                  {workout.emoji} {workout.name}
+                  {days > 1 && <span className="text-muted"> ×{days}</span>}
+                </span>
+              ))}
+            </div>
+          )}
+          {t.records.length > 0 && (
+            <>
+              <p className="mt-3 text-[14px] font-semibold">
+                🏆 {t.records.length} {t.records.length === 1 ? 'neuer Bestwert' : 'neue Bestwerte'}
+              </p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {t.records.map(({ exercise, set }) => (
+                  <li key={exercise.id} className="flex justify-between gap-3 text-[14px]">
+                    <span className="truncate">{exercise.name}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{formatSet(set, exercise.bodyweight)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 
