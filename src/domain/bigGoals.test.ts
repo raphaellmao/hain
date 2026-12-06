@@ -139,3 +139,13 @@ describe('Aufträge einer Woche', () => {
     expect(tasksDoneIn([goal], '2026-11-30', '2026-12-06').map((x) => x.task.id)).toEqual(['b', 'c'])
   })
 })
+
+describe('Plan lesen: Riesentext', () => {
+  it('bleibt schnell und liest nur den Anfang', () => {
+    const huge = `HAIN-PLAN\n## Etappe | bis 2027-01-31\n- Auftrag\n${'x '.repeat(200_000)}bis${' '.repeat(50_000)}`
+    const t = performance.now()
+    const p = parsePlan(huge)
+    expect(performance.now() - t).toBeLessThan(500)
+    expect(p?.[0].tasks[0].title).toBe('Auftrag')
+  })
+})

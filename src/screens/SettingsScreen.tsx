@@ -8,7 +8,7 @@ import { formatRange, phaseOf, sortAbsences } from '../domain/absence'
 import { reasonInfo } from '../domain/excuse'
 import { openAbsenceSheet } from '../lib/absenceSheet'
 import { openShareSheet } from '../lib/shareSheet'
-import { BackupError, exportBackup, parseBackup, restoreBackup } from '../db/backup'
+import { BACKUP_MAX_BYTES, BackupError, exportBackup, parseBackup, restoreBackup } from '../db/backup'
 import { confirmDialog } from '../lib/confirm'
 import { showToast } from '../lib/toast'
 import { isIos, isStandalone, promptInstall, useCanInstall } from '../lib/install'
@@ -34,6 +34,8 @@ export function SettingsScreen() {
 
   async function onImportFile(file: File) {
     try {
+      // Riesige Dateien gar nicht erst einlesen – das würde das Handy einfrieren
+      if (file.size > BACKUP_MAX_BYTES) throw new BackupError('Die Datei ist zu groß für ein Hain-Backup.')
       const backup = parseBackup(await file.text())
       const ok = await confirmDialog({
         title: 'Backup einspielen?',
@@ -101,7 +103,7 @@ export function SettingsScreen() {
 
         <Section
           title="Datensicherung"
-          hint="Alle Daten liegen nur auf diesem Gerät. Ein Backup schützt vor Handyverlust – und bringt die Daten auf ein neues Gerät."
+          hint="Alle Daten liegen nur auf diesem Gerät. Ein Backup schützt vor Handyverlust – und bringt die Daten auf ein neues Gerät. Die Datei enthält alles im Klartext, auch Notizen und Stimmung: am besten in iCloud Drive oder „Auf meinem iPhone“ sichern, nicht in Chats verschicken."
         >
           <div className="rounded-2xl bg-surface">
             <p className={`px-4 pt-3 text-[14px] ${backupAge === null || backupAge > 30 ? 'text-warn' : 'text-muted'}`}>{backupText}</p>

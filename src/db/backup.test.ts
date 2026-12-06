@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BackupError, parseBackup } from './backup'
+import { BACKUP_MAX_BYTES, BackupError, parseBackup } from './backup'
 
 const valid = {
   app: 'hain',
@@ -375,5 +375,29 @@ describe('Backup: automatische Ziele, Pausen, Trainings-Einstellungen', () => {
   })
   it('Einstellungen: Timer aus, Ton fehlt → an', () => {
     expect(b.settings).toEqual({ dayStartHour: 2, density: 'gross', restTimer: false, restSound: true })
+  })
+})
+
+describe('Backup: Schutz vor kaputten oder manipulierten Dateien', () => {
+  const habit = valid.habits[0]
+  const withHabits = (habits: unknown[]) => JSON.stringify({ ...valid, habits, checkins: [] })
+  it('doppelte Gewohnheit → klare Meldung', () => {
+    expect(() => parseBackup(withHabits([habit, habit]))).toThrow(/doppelt/)
+  })
+  it('Kennung mit Zeilenumbruch oder Riesenlänge → beschädigt', () => {
+    expect(() => parseBackup(withHabits([{ ...habit, id: 'a\nb' }]))).toThrow(/beschädigt/)
+    expect(() => parseBackup(withHabits([{ ...habit, id: 'x'.repeat(65) }]))).toThrow(/beschädigt/)
+  })
+  it('Name gekürzt, Farbe nur aus der eigenen Liste', () => {
+    const b = parseBackup(withHabits([{ ...habit, name: 'L'.repeat(5000), color: 'constructor' }]))
+    expect(b.habits[0].name).toHaveLength(40)
+    expect(b.habits[0].color).toBe('koralle')
+  })
+  it('zu groß → abgelehnt, bevor geparst wird', () => {
+    expect(() => parseBackup(' '.repeat(BACKUP_MAX_BYTES + 1))).toThrow(/zu groß/)
+  })
+  it('To-do mit unsauberer Kennung fällt weg', () => {
+    const b = parseBackup(JSON.stringify({ ...valid, todos: [{ id: 'ok-1', title: 'A', scope: 'tag', date: '2026-11-04', reminders: [] }, { id: 'böse\r\nUID', title: 'B', scope: 'tag', date: '2026-11-04', reminders: [] }] }))
+    expect(b.todos.map((t) => t.id)).toEqual(['ok-1'])
   })
 })

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { applyPlan } from '../db/goalsRepo'
-import { buildPlanPrompt, goalProgress, parsePlan, planToText, PLAN_MARKER } from '../domain/bigGoals'
+import { buildPlanPrompt, goalProgress, parsePlan, planToText, PLAN_MARKER, PLAN_TEXT_MAX } from '../domain/bigGoals'
 import type { DateStr } from '../domain/dates'
 import type { BigGoal } from '../domain/types'
 import { celebrate } from '../lib/haptics'
@@ -57,7 +57,7 @@ export function PlanSheet({ goal, mode, today, onClose }: { goal: BigGoal; mode:
   async function paste() {
     try {
       const text = await navigator.clipboard.readText()
-      if (text.trim()) setAnswer(text)
+      if (text.trim()) setAnswer(text.slice(0, PLAN_TEXT_MAX))
       else showToast('Die Zwischenablage ist leer', '📋')
     } catch {
       showToast('Einfügen ging nicht – lange ins Feld drücken und „Einsetzen“ wählen', '⚠️', 4200)
@@ -133,6 +133,7 @@ export function PlanSheet({ goal, mode, today, onClose }: { goal: BigGoal; mode:
       <textarea
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
+        maxLength={PLAN_TEXT_MAX}
         rows={mode === 'text' ? 12 : 5}
         aria-label={mode === 'text' ? 'Plan' : 'Antwort von Claude'}
         placeholder={mode === 'text' ? '' : 'Oder die Antwort von Claude hier hineinkopieren …'}

@@ -108,10 +108,20 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && DATE.test(v
 const isDays = (v: unknown): v is number[] =>
   Array.isArray(v) && v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
 
+/** Kennungen: UUIDs und kurze Namen wie „demo-1“ – nie Zeilenumbrüche oder Riesentexte */
+const ID = /^[A-Za-z0-9_.:-]{1,64}$/
+const isId = (v: unknown): v is string => typeof v === 'string' && ID.test(v)
+
+/** Obergrenzen gegen kaputte oder riesige Dateien (auch nach Jahren täglicher Nutzung weit entfernt) */
+export const BACKUP_MAX_BYTES = 25 * 1024 * 1024
+const MAX_ENTRIES = 1_000_000
+const HABIT_NAME_MAX = 40
+
 export class BackupError extends Error {}
 
 /** Prüft eine Backup-Datei gründlich – kaputte Daten sollen nie in die Datenbank. */
 export function parseBackup(text: string): BackupFile {
+  if (text.length > BACKUP_MAX_BYTES) throw new BackupError('Die Datei ist zu groß für ein Hain-Backup.')
   let raw: unknown
   try {
     raw = JSON.parse(text)
@@ -124,19 +134,24 @@ export function parseBackup(text: string): BackupFile {
     throw new BackupError('Dieses Backup stammt aus einer neueren App-Version. Bitte zuerst die App aktualisieren.')
   }
   if (!Array.isArray(b.habits) || !Array.isArray(b.checkins)) throw new BackupError('Im Backup fehlen Daten.')
+  const entries = Object.values(b as Record<string, unknown>).reduce<number>((n, v) => n + (Array.isArray(v) ? v.length : 0), 0)
+  if (entries > MAX_ENTRIES) throw new BackupError('Das Backup enthält unplausibel viele Einträge.')
 
   const now = Date.now()
+  const habitIds = new Set<string>()
   const habits: Habit[] = b.habits.map((h, i) => {
     const ok =
-      h && typeof h.id === 'string' && typeof h.name === 'string' && typeof h.emoji === 'string' &&
-      isDate(h.startDate) && typeof h.seed === 'number' && Array.isArray(h.schedule) && h.schedule.length > 0 &&
-      h.schedule.every((v) => v && isDate(v.from) && isDays(v.days))
+      h && isId(h.id) && typeof h.name === 'string' && h.name.trim() !== '' && typeof h.emoji === 'string' &&
+      isDate(h.startDate) && typeof h.seed === 'number' && Number.isFinite(h.seed) && Array.isArray(h.schedule) &&
+      h.schedule.length > 0 && h.schedule.length <= 400 && h.schedule.every((v) => v && isDate(v.from) && isDays(v.days))
     if (!ok) throw new BackupError(`Gewohnheit Nr. ${i + 1} im Backup ist beschädigt.`)
+    if (habitIds.has(h.id)) throw new BackupError(`Gewohnheit Nr. ${i + 1} („${h.name.slice(0, 40)}“) kommt im Backup doppelt vor – die Datei ist beschädigt.`)
+    habitIds.add(h.id)
     return {
       id: h.id,
-      name: h.name,
-      emoji: h.emoji,
-      color: h.color in COLORS ? h.color : 'koralle',
+      name: h.name.trim().slice(0, HABIT_NAME_MAX),
+      emoji: [...h.emoji].slice(0, 8).join('') || '🌱',
+      color: typeof h.color === 'string' && Object.hasOwn(COLORS, h.color) ? h.color : 'koralle',
       schedule: [...h.schedule].sort((a, c) => a.from.localeCompare(c.from)),
       startDate: h.startDate,
       seed: h.seed,
@@ -199,7 +214,7 @@ export function parseBackup(text: string): BackupFile {
   const todos: Todo[] = []
   const todoIds = new Set<string>()
   for (const t of Array.isArray(b.todos) ? b.todos : []) {
-    if (!t || typeof t.id !== 'string' || todoIds.has(t.id) || typeof t.title !== 'string' || !t.title.trim() || !isDate(t.date)) continue
+    if (!t || !isId(t.id) || todoIds.has(t.id) || typeof t.title !== 'string' || !t.title.trim() || !isDate(t.date)) continue
     if (t.scope !== 'tag' && t.scope !== 'woche') continue
     todoIds.add(t.id)
     const done = t.done === true
@@ -214,8 +229,8 @@ export function parseBackup(text: string): BackupFile {
       date: t.scope === 'woche' ? startOfWeek(t.date) : t.date,
       reminders: cleanReminders(reminders),
       ...(repeat ? { repeat } : {}),
-      ...(typeof t.seriesId === 'string' ? { seriesId: t.seriesId } : {}),
-      ...(t.goalRef && typeof t.goalRef.goalId === 'string' && typeof t.goalRef.taskId === 'string' ? { goalRef: { goalId: t.goalRef.goalId, taskId: t.goalRef.taskId } } : {}),
+      ...(isId(t.seriesId) ? { seriesId: t.seriesId } : {}),
+      ...(t.goalRef && isId(t.goalRef.goalId) && isId(t.goalRef.taskId) ? { goalRef: { goalId: t.goalRef.goalId, taskId: t.goalRef.taskId } } : {}),
       done,
       ...(done && typeof t.doneAt === 'number' ? { doneAt: t.doneAt } : {}),
       deleted: false,
@@ -227,7 +242,7 @@ export function parseBackup(text: string): BackupFile {
   // Abwesenheiten gibt es erst ab Backup-Version 7
   const absences: Absence[] = []
   for (const a of Array.isArray(b.absences) ? b.absences : []) {
-    if (!a || typeof a.id !== 'string' || !isDate(a.from) || !isDate(a.to) || absenceProblem(a.from, a.to)) continue
+    if (!a || !isId(a.id) || !isDate(a.from) || !isDate(a.to) || absenceProblem(a.from, a.to)) continue
     // Nur Gewohnheiten, die es im Backup gibt; bleibt keine übrig, gilt sie für niemanden mehr
     const habitIds = Array.isArray(a.habitIds) ? a.habitIds.filter((id) => typeof id === 'string' && ids.has(id)) : undefined
     if (habitIds && habitIds.length === 0) continue
@@ -248,7 +263,7 @@ export function parseBackup(text: string): BackupFile {
   const routines: Routine[] = []
   const taken = new Set<string>()
   for (const r of Array.isArray(b.routines) ? b.routines : []) {
-    if (!r || typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name.trim() || !Array.isArray(r.habitIds)) continue
+    if (!r || !isId(r.id) || typeof r.name !== 'string' || !r.name.trim() || !Array.isArray(r.habitIds)) continue
     const habitIds = [...new Set(r.habitIds.filter((id) => typeof id === 'string' && ids.has(id) && !taken.has(id)))]
     if (habitIds.length === 0) continue
     habitIds.forEach((id) => taken.add(id))
@@ -308,23 +323,23 @@ function parseBigGoals(raw: unknown, now: number): BigGoal[] {
   const seen = new Set<string>()
   for (const g of list(raw)) {
     const title = str(g.title, GOAL_TITLE_MAX)
-    if (typeof g.id !== 'string' || seen.has(g.id) || !title) continue
+    if (!isId(g.id) || seen.has(g.id) || !title) continue
     seen.add(g.id)
     const milestones: Milestone[] = list(g.milestones)
       .slice(0, MAX_MILESTONES)
       .map((m, i) => ({
-        id: typeof m.id === 'string' ? m.id : `m${i}`,
+        id: isId(m.id) ? m.id : `m${i}`,
         title: str(m.title, TASK_TITLE_MAX) ?? 'Etappe',
         ...(isDate(m.due) ? { due: m.due } : {}),
         tasks: list(m.tasks)
           .slice(0, MAX_TASKS_PER_MILESTONE)
-          .filter((t) => typeof t.id === 'string' && str(t.title, TASK_TITLE_MAX))
+          .filter((t) => isId(t.id) && str(t.title, TASK_TITLE_MAX))
           .map((t) => ({
             id: t.id as string,
             title: str(t.title, TASK_TITLE_MAX)!,
             done: t.done === true,
             ...(t.done === true && typeof t.doneAt === 'number' ? { doneAt: t.doneAt } : {}),
-            ...(typeof t.todoId === 'string' ? { todoId: t.todoId } : {}),
+            ...(isId(t.todoId) ? { todoId: t.todoId } : {}),
           })),
       }))
       .filter((m) => m.tasks.length > 0)
@@ -352,7 +367,7 @@ function parsePeriodGoals(raw: unknown, now: number): PeriodGoal[] {
   const seen = new Set<string>()
   for (const g of list(raw)) {
     const title = str(g.title, PERIOD_TITLE_MAX)
-    if (typeof g.id !== 'string' || seen.has(g.id) || !title || !isDate(g.period)) continue
+    if (!isId(g.id) || seen.has(g.id) || !title || !isDate(g.period)) continue
     if (g.scope !== 'woche' && g.scope !== 'monat' && g.scope !== 'jahr') continue
     seen.add(g.id)
     const target = typeof g.target === 'number' && Number.isFinite(g.target) && g.target > 0 ? g.target : undefined
@@ -381,7 +396,7 @@ function parseExercises(raw: unknown, now: number): Exercise[] {
   const seen = new Set<string>()
   for (const e of list(raw)) {
     const name = str(e.name, EXERCISE_NAME_MAX)
-    if (typeof e.id !== 'string' || seen.has(e.id) || !name) continue
+    if (!isId(e.id) || seen.has(e.id) || !name) continue
     seen.add(e.id)
     out.push({
       id: e.id,
@@ -403,7 +418,7 @@ function parseWorkouts(raw: unknown, exerciseIds: Set<string>, now: number): Wor
   const seen = new Set<string>()
   for (const w of list(raw)) {
     const name = str(w.name, WORKOUT_NAME_MAX)
-    if (typeof w.id !== 'string' || seen.has(w.id) || !name) continue
+    if (!isId(w.id) || seen.has(w.id) || !name) continue
     seen.add(w.id)
     const ids = Array.isArray(w.exerciseIds) ? w.exerciseIds.filter((x): x is string => typeof x === 'string' && exerciseIds.has(x)) : []
     out.push({
@@ -424,7 +439,7 @@ function parseWorkoutSets(raw: unknown, exerciseIds: Set<string>, workoutIds: Se
   const out: WorkoutSet[] = []
   const seen = new Set<string>()
   for (const x of list(raw)) {
-    if (typeof x.id !== 'string' || seen.has(x.id) || typeof x.exerciseId !== 'string' || !exerciseIds.has(x.exerciseId) || !isDate(x.date)) continue
+    if (!isId(x.id) || seen.has(x.id) || typeof x.exerciseId !== 'string' || !exerciseIds.has(x.exerciseId) || !isDate(x.date)) continue
     const weight = typeof x.weight === 'number' && Number.isFinite(x.weight) && x.weight >= 0 && x.weight <= MAX_WEIGHT ? x.weight : null
     const reps = typeof x.reps === 'number' && Number.isInteger(x.reps) && x.reps >= 1 && x.reps <= MAX_REPS ? x.reps : null
     if (weight === null || reps === null) continue

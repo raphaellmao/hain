@@ -56,8 +56,12 @@ export function AchievementWatcher() {
       seen = null
     }
     if (seen) {
-      for (const a of achieved) {
-        if (!seen.includes(a.id)) showToast(`${TIERS[a.tier].label}-Erfolg: ${a.title}`, a.emoji, 3800)
+      const fresh = achieved.filter((a) => !seen!.includes(a.id))
+      // Mehrere auf einmal (z. B. nach einem Import) als ein Hinweis statt eines Stapels
+      if (fresh.length === 1) showToast(`${TIERS[fresh[0].tier].label}-Erfolg: ${fresh[0].title}`, fresh[0].emoji, 3800)
+      else if (fresh.length > 1) {
+        const names = fresh.slice(0, 2).map((a) => a.title).join(', ')
+        showToast(`${fresh.length} neue Erfolge: ${names}${fresh.length > 2 ? ' …' : ''}`, '🏆', 4500)
       }
     }
     try {

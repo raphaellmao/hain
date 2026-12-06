@@ -352,10 +352,14 @@ function Stepper({ label, unit, value, onChange, onMinus, onPlus, invalid, input
   inputMode: 'decimal' | 'numeric'
 }) {
   return (
-    <div className="rounded-2xl bg-surface-2 p-1.5">
-      <p className="px-1 text-[11px] font-semibold tracking-wide text-muted uppercase">{label}</p>
+    <div className="rounded-2xl bg-surface-2 p-1.5 max-[340px]:p-1">
+      <p className="truncate px-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+        {/* schmale Handys: „Wdh“ statt „Wiederholungen“, die Einheit wandert in die Überschrift */}
+        <span className={unit === 'Wdh' ? 'max-[400px]:hidden' : ''}>{label}</span>
+        <span className="hidden max-[400px]:inline">{unit === 'Wdh' ? 'Wdh' : ` · ${unit}`}</span>
+      </p>
       <div className="mt-0.5 flex items-center">
-        <button type="button" onClick={onMinus} aria-label={`${label} weniger`} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[22px] font-medium">
+        <button type="button" onClick={onMinus} aria-label={`${label} weniger`} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[22px] font-medium max-[400px]:size-9 max-[340px]:size-8">
           −
         </button>
         <label className="flex min-w-0 flex-1 items-baseline justify-center gap-1">
@@ -366,11 +370,12 @@ function Stepper({ label, unit, value, onChange, onMinus, onPlus, invalid, input
             inputMode={inputMode}
             aria-label={label}
             aria-invalid={invalid}
-            className={`w-full min-w-0 bg-transparent text-center text-[20px] font-bold tabular-nums outline-none ${invalid ? 'text-danger' : ''}`}
+            className={`w-full min-w-0 bg-transparent text-center text-[20px] font-bold tabular-nums outline-none max-[340px]:text-[17px] ${invalid ? 'text-danger' : ''}`}
           />
-          <span className="shrink-0 text-[12px] text-muted">{unit}</span>
+          {/* auf schmalen Handys weglassen – die Einheit steht schon in der Überschrift */}
+          <span className="shrink-0 text-[12px] text-muted max-[400px]:hidden">{unit}</span>
         </label>
-        <button type="button" onClick={onPlus} aria-label={`${label} mehr`} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[22px] font-medium">
+        <button type="button" onClick={onPlus} aria-label={`${label} mehr`} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[22px] font-medium max-[400px]:size-9 max-[340px]:size-8">
           +
         </button>
       </div>

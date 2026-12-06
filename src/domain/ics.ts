@@ -21,7 +21,17 @@ export function calendarItems(todos: Pick<Todo, 'id' | 'title' | 'done' | 'remin
 const EVENT_MINUTES = 15
 
 const escapeText = (s: string) =>
-  s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+  s
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    // übrige Steuerzeichen haben in einer Kalenderdatei nichts verloren
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')
+
+/** Kennung für UID: nur unbedenkliche Zeichen (kann sonst Zeilen einschleusen) */
+const safeId = (s: string) => s.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 64) || 'x'
 
 /** Zeilen nach spätestens 75 Bytes umbrechen, ohne ein Zeichen zu zerteilen. */
 function fold(line: string): string {
@@ -59,7 +69,7 @@ export function buildIcs(items: CalendarItem[], now: Date = new Date()): string 
     lines.push(
       'BEGIN:VEVENT',
       // Die Uhrzeit gehört zur Kennung, sonst überschreiben sich die Termine eines To-dos
-      `UID:${item.id}-${floating(item.at)}@hain`,
+      `UID:${safeId(item.id)}-${floating(item.at)}@hain`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${floating(item.at)}`,
       `DTEND:${floating(plusMinutes(item.at, EVENT_MINUTES))}`,

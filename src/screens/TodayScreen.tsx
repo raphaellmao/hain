@@ -9,7 +9,7 @@ import { effectiveAmount } from '../domain/goal'
 import { excusesInWindow, ownExcuses } from '../domain/excuse'
 import { AbsenceBanner } from '../components/AbsenceBanner'
 import { openExcuseSheet } from '../lib/excuseSheet'
-import { GREETING, useSky } from '../lib/sky'
+import { greetingAt, useSky } from '../lib/sky'
 import { formatLong, type DateStr } from '../domain/dates'
 import { isDue } from '../domain/schedule'
 import { summarize } from '../domain/summary'
@@ -36,7 +36,8 @@ export function TodayScreen() {
   const timers = useTimers()
   const { dayStartHour } = useSettings()
   const today = useToday()
-  const sky = useSky()
+  // zeichnet jede Minute neu – hält die Begrüßung (nach der Uhr) aktuell
+  useSky()
   const [selected, setSelected] = useState<DateStr>(today)
   const [showRest, setShowRest] = useState(false)
   const routines = useRoutines()
@@ -129,7 +130,7 @@ export function TodayScreen() {
         <div className="flex items-end justify-between gap-3 pt-2 pb-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold tracking-wide text-muted uppercase">
-              {isToday ? `${GREETING[sky.phase]} · ${formatLong(today)}` : 'Nachtragen'}
+              {isToday ? `${greetingAt(new Date())} · ${formatLong(today)}` : 'Nachtragen'}
             </p>
             <h1 className={`truncate font-bold leading-tight ${isToday ? 'text-[32px]' : 'text-[26px]'}`}>
               {isToday ? 'Heute' : formatLong(selected)}

@@ -136,8 +136,8 @@ export function TodayHub({ today }: { today: DateStr }) {
           </button>
           <button type="button" onClick={() => navigate(paths.ziel(step.goal.id))} className="flex min-w-0 flex-1 items-center gap-2 text-left">
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] text-muted">
-                {step.goal.emoji} {step.goal.title} · nächster Schritt
+              <span className="block truncate text-[13px] text-muted">
+                Nächster Schritt · {step.goal.emoji} {step.goal.title}
               </span>
               <span className="block text-[16px] font-semibold leading-snug">{step.task.title}</span>
             </span>

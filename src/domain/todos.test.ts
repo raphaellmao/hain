@@ -44,6 +44,17 @@ describe('überfällig und dringend', () => {
     ]
     expect(urgentTodos(list, TODAY).map((t) => t.title)).toEqual(['gestern', 'heute früh', 'heute spät', 'heute ohne Zeit'])
   })
+
+  it('am Sonntag: Überfälliges und Heutiges vor den Wochenaufgaben', () => {
+    // 2026-11-08 ist ein Sonntag (letzter Tag der Woche ab 2.11.)
+    const sunday = '2026-11-08'
+    const list = [
+      todo({ title: 'Woche', scope: 'woche', date: MONDAY }),
+      todo({ title: 'heute', date: sunday }),
+      todo({ title: 'Samstag verpasst', date: '2026-11-07' }),
+    ]
+    expect(urgentTodos(list, sunday).map((t) => t.title)).toEqual(['Samstag verpasst', 'heute', 'Woche'])
+  })
 })
 
 describe('Abschnitte', () => {
@@ -216,5 +227,15 @@ describe('Kalenderdatei', () => {
     // Jeder Termin braucht eine eigene Kennung, sonst überschreiben sie sich im Kalender
     const uids = ics.split('\r\n').filter((l) => l.startsWith('UID:'))
     expect(new Set(uids).size).toBe(3)
+  })
+})
+
+describe('Kalenderdatei: nichts einschleusbar', () => {
+  it('Kennung und Titel mit Zeilenumbrüchen erzeugen keine eigenen Zeilen', () => {
+    const ics = buildIcs([{ id: 'x\r\nBEGIN:VEVENT', title: 'A\rB\nC\u0007', at: '2026-11-04T18:00' }], new Date(Date.UTC(2026, 10, 4)))
+    const lines = ics.split('\r\n')
+    expect(lines.filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(1)
+    expect(lines).toContain('UID:xBEGINVEVENT-20261104T180000@hain')
+    expect(lines.find((l) => l.startsWith('SUMMARY:'))).toBe(String.raw`SUMMARY:A\nB\nC`)
   })
 })

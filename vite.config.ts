@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -10,6 +10,34 @@ import pkg from './package.json' with { type: 'json' }
 // der Deploy-Workflow setzt das über die Umgebungsvariable BASE_PATH.
 const base = process.env.BASE_PATH ?? '/'
 
+/**
+ * Content-Security-Policy als zweite Schutzschicht: nur eigene Skripte, keine
+ * fremden Verbindungen. Per Meta-Tag, weil GitHub Pages keine eigenen Header
+ * erlaubt. Nur im Build – der Entwicklungsserver braucht Inline-Skripte (Neuladen).
+ * Styles: 'unsafe-inline' für Tailwind-/Animations-Stile; Bilder auch als data:/blob:
+ * (Garten- und Erfolgsbild, Vorschau beim Teilen).
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "media-src 'self' data: blob:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ')
+
+const csp = (): Plugin => ({
+  name: 'hain-csp',
+  apply: 'build',
+  transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
+})
+
 export default defineConfig({
   base,
   define: {
@@ -17,6 +45,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    csp(),
     tailwindcss(),
     VitePWA({
       // Neue Versionen nicht ungefragt aktivieren: Die App zeigt einen

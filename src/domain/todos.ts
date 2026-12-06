@@ -80,7 +80,15 @@ function bySchedule(a: Todo, b: Todo): number {
   return a.createdAt - b.createdAt
 }
 
-export const urgentTodos = (todos: Todo[], today: DateStr) => todos.filter((t) => isUrgent(t, today)).sort(bySchedule)
+/**
+ * Dringendes in der Reihenfolge, in der es zählt: Überfälliges, dann was heute
+ * fällig ist, zuletzt Wochenaufgaben am letzten Tag der Woche (sonst stünden die
+ * mit ihrem Montag als Datum vorne und schöben heutige Termine aus der Karte).
+ */
+export const urgentTodos = (todos: Todo[], today: DateStr) => {
+  const rank = (t: Todo) => (isOverdue(t, today) ? 0 : t.scope === 'tag' ? 1 : 2)
+  return todos.filter((t) => isUrgent(t, today)).sort((a, b) => rank(a) - rank(b) || bySchedule(a, b))
+}
 
 export interface TodoGroups {
   overdue: Todo[]

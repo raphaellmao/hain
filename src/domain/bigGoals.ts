@@ -17,6 +17,8 @@ export const TASK_TITLE_MAX = 140
 export const MAX_MILESTONES = 12
 export const MAX_TASKS_PER_MILESTONE = 40
 export const PLAN_MARKER = 'HAIN-PLAN'
+/** Höchstlänge einer eingefügten Antwort (ein echter Plan hat wenige Tausend Zeichen) */
+export const PLAN_TEXT_MAX = 30_000
 
 export const GOAL_EMOJIS = ['🎯', '🏔️', '🏃', '💪', '📚', '🎓', '💼', '💶', '🏠', '✈️', '🎸', '🧠', '🥗', '🗣️', '💻', '❤️']
 
@@ -136,7 +138,13 @@ function parseHeading(text: string): ParsedMilestone {
  * kein einziger Auftrag darin steht.
  */
 export function parsePlan(text: string): ParsedMilestone[] | null {
-  let lines = text.replace(/\r/g, '').split('\n')
+  // Ein Plan ist nie so lang – Riesentext (versehentlich eingefügt) nicht zeilenweise durchsuchen;
+  // überlange Zeilen kürzen, bevor die Suchmuster darüberlaufen
+  let lines = text
+    .slice(0, PLAN_TEXT_MAX)
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((l) => l.slice(0, 400))
   // Steht der Marker drin, zählt nur, was danach kommt (die Einleitung davor nicht)
   const marker = lines.findIndex((l) => l.includes(PLAN_MARKER))
   if (marker >= 0) lines = lines.slice(marker + 1)

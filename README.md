@@ -533,6 +533,18 @@ Backup-Format 12 – ältere Backups bleiben lesbar.
   aus. Geteilt über das Teilen-Menü des Handys (`navigator.share` mit Datei), sonst
   „Bild sichern“ als Download.
 
+## Sicherheit
+
+- **Kein Backend, keine Konten, keine Schlüssel** – Daten verlassen das Gerät nur, wenn man sie
+  selbst teilt (Backup, Anfrage an Claude, Bilder).
+- **Content-Security-Policy** per Meta-Tag (nur im Build, `csp()` in `vite.config.ts`): nur eigene
+  Skripte und Verbindungen, Bilder auch als data:/blob:. Der Entwicklungsserver bleibt ohne,
+  weil er Inline-Skripte zum Neuladen braucht.
+- **Backup-Import** (`parseBackup`): höchstens 25 MB und 1 Mio. Einträge, Kennungen nur
+  `[A-Za-z0-9_.:-]{1,64}`, doppelte Gewohnheiten werden mit klarer Meldung abgelehnt, Namen
+  gekürzt, Farben nur aus der eigenen Liste. Kalenderdatei: Kennungen und Steuerzeichen gefiltert.
+- Eingefügte Claude-Antworten werden auf 30 000 Zeichen und Zeilen auf 400 Zeichen begrenzt.
+
 ## Erweiterungen (vorbereitet)
 
 - **Sync (z. B. Supabase):** IDs sind UUIDs, jeder Datensatz hat `updatedAt`,

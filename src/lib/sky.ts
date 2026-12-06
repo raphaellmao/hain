@@ -113,6 +113,18 @@ export function useSky(): Sky {
   return sky
 }
 
+/**
+ * Begrüßung nach der Uhr, nicht nach der Sonne: Im Dezember ist es um 17 Uhr
+ * dunkel, „Gute Nacht“ wäre da trotzdem falsch.
+ */
+export function greetingAt(date: Date): string {
+  const h = date.getHours()
+  if (h >= 5 && h < 11) return 'Guten Morgen'
+  if (h >= 11 && h < 18) return 'Guten Tag'
+  if (h >= 18 && h < 23) return 'Guten Abend'
+  return 'Gute Nacht'
+}
+
 export const GREETING: Record<Phase, string> = {
   morgen: 'Guten Morgen',
   tag: 'Guten Tag',
