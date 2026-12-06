@@ -17,7 +17,7 @@ import { cleanReminders } from '../domain/todos'
 import { type Absence, type BigGoal, type Checkin, type DayEntry, type Exercise, type Habit, type Milestone, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS, isDensity } from '../domain/types'
 import { GOAL_TEXT_MAX, GOAL_TITLE_MAX, MAX_MILESTONES, MAX_TASKS_PER_MILESTONE, TASK_TITLE_MAX } from '../domain/bigGoals'
 import { PERIOD_TITLE_MAX, periodOf } from '../domain/periodGoals'
-import { EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX, MAX_REPS, MAX_WEIGHT } from '../domain/gym'
+import { EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX, MAX_REPS, MAX_WEIGHT, REST_MAX, REST_MIN } from '../domain/gym'
 import { MAX_WORKOUT_EXERCISES, WORKOUT_NAME_MAX } from '../domain/workouts'
 import { NOTE_MAX_LENGTH, TODO_MAX_LENGTH } from './repo'
 import { startOfWeek, toDateStr } from '../domain/dates'
@@ -276,6 +276,8 @@ export function parseBackup(text: string): BackupFile {
   const settings: Settings = {
     dayStartHour: Number.isInteger(hour) && hour! >= 0 && hour! <= 4 ? hour! : 0,
     density: isDensity(b.settings?.density) ? b.settings.density : 'normal',
+    restTimer: b.settings?.restTimer !== false,
+    restSound: b.settings?.restSound !== false,
   }
 
   return {
@@ -361,7 +363,8 @@ function parsePeriodGoals(raw: unknown, now: number): PeriodGoal[] {
       scope: g.scope,
       period: periodOf(g.scope, g.period),
       ...(target ? { target, ...(str(g.unit, 20) ? { unit: str(g.unit, 20) } : {}) } : {}),
-      ...(target && amount !== undefined ? { amount } : {}),
+      // automatisch gezählt: Stand wird aus den Sätzen berechnet, nicht übernommen
+      ...(target && g.auto === 'training' ? { auto: 'training' as const } : target && amount !== undefined ? { amount } : {}),
       done: !target && g.done === true,
       ...(!target && g.done === true && typeof g.doneAt === 'number' ? { doneAt: g.doneAt } : {}),
       order: num(g.order, out.length + 1),
@@ -385,6 +388,7 @@ function parseExercises(raw: unknown, now: number): Exercise[] {
       name,
       ...(e.bodyweight === true ? { bodyweight: true } : {}),
       ...(str(e.note, EXERCISE_NOTE_MAX) ? { note: str(e.note, EXERCISE_NOTE_MAX) } : {}),
+      ...(Number.isInteger(e.restSeconds) && (e.restSeconds as number) >= REST_MIN && (e.restSeconds as number) <= REST_MAX ? { restSeconds: e.restSeconds as number } : {}),
       order: num(e.order, out.length + 1),
       deleted: false,
       createdAt: num(e.createdAt, now),

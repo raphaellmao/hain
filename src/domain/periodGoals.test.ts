@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountLabel, canPlanAhead, daysLeftIn, isReached, isoWeek, perfectPeriods, periodEnd, periodLabel, periodName, periodOf, shiftPeriod } from './periodGoals'
+import { amountLabel, canPlanAhead, daysLeftIn, isReached, isoWeek, looksLikeTraining, perfectPeriods, periodEnd, periodLabel, periodName, periodOf, shiftPeriod, withAutoAmounts } from './periodGoals'
 import type { PeriodGoal } from './types'
 
 const goal = (p: Partial<PeriodGoal>): PeriodGoal => ({
@@ -77,5 +77,28 @@ describe('Erreicht', () => {
     ]
     expect(perfectPeriods(list, 'woche')).toBe(1)
     expect(perfectPeriods(list, 'woche', 1)).toBe(2)
+  })
+})
+
+describe('Automatisch gezählte Ziele', () => {
+  it('zählt Trainingstage im Zeitraum, jeder Tag nur einmal', () => {
+    const gym = goal({ title: 'Gym', target: 3, unit: 'Mal', auto: 'training' })
+    const monat = goal({ title: 'Training', scope: 'monat', period: '2026-12-01', target: 12, auto: 'training' })
+    const hand = goal({ title: 'Laufen', target: 3, amount: 1 })
+    const dates = ['2026-11-29', '2026-11-30', '2026-11-30', '2026-12-02', '2026-12-06', '2026-12-07']
+    const [a, b, c] = withAutoAmounts([gym, monat, hand], dates)
+    // Woche 30.11.–6.12.: 30.11., 2.12., 6.12. → 3 (der 29.11. und 7.12. liegen außerhalb)
+    expect(a.amount).toBe(3)
+    expect(isReached(a)).toBe(true)
+    // Dezember: 2., 6., 7. → 3
+    expect(b.amount).toBe(3)
+    expect(c).toBe(hand)
+  })
+  it('erkennt Titel, die nach Training klingen', () => {
+    expect(looksLikeTraining('Gym')).toBe(true)
+    expect(looksLikeTraining('3× Training')).toBe(true)
+    expect(looksLikeTraining('Krafttraining')).toBe(true)
+    expect(looksLikeTraining('Steuererklärung')).toBe(false)
+    expect(looksLikeTraining('Buch lesen')).toBe(false)
   })
 })

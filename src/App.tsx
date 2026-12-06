@@ -12,6 +12,7 @@ import { ReminderHost } from './components/ReminderHost'
 import { AbsenceHost } from './components/AbsenceHost'
 import { SwipePager } from './components/SwipePager'
 import { Toaster } from './components/Toaster'
+import { RestTimer } from './components/RestTimer'
 import { TodoSheetHost } from './components/TodoSheetHost'
 import { UpdateToast } from './components/UpdateToast'
 import { GardenScreen } from './screens/GardenScreen'
@@ -99,6 +100,7 @@ export default function App() {
     <div className="mx-auto min-h-dvh max-w-md">
       <SwipePager route={route}>{screen}</SwipePager>
       {showNav && <BottomNav route={route} />}
+      <RestTimer />
       <Toaster />
       <UpdateToast />
       <ExcuseHost />

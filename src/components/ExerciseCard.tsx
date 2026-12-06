@@ -26,6 +26,10 @@ import type { Exercise, WorkoutSet } from '../domain/types'
 import { IconChevronRight } from './icons'
 import { celebrate, tick } from '../lib/haptics'
 import { showToast } from '../lib/toast'
+import { restTimer } from '../lib/restTimer'
+import { primeAudio } from '../lib/beep'
+import { cheerAutoGoals } from '../app/autoGoals'
+import { useSettings } from '../db/hooks'
 
 const dayLabel = (d: DateStr, today: DateStr) => (d === today ? 'heute' : `${formatWeekdayShort(d)}, ${formatDayMonth(d)}`)
 
@@ -44,6 +48,7 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
   onRemove?: () => void
 }) {
   const bw = !!exercise.bodyweight
+  const settings = useSettings()
   const current = useMemo(() => sessions.find((s) => s.date === day)?.sets ?? [], [sessions, day])
   const prev = useMemo(() => previousSession(sessions, day), [sessions, day])
   const suggestion = suggestSet(current, prev, bw)
@@ -67,6 +72,8 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
   async function save() {
     if (w === null || !valid) return
     tick()
+    // Ton für das Pausenende jetzt freischalten – Safari erlaubt das nur direkt beim Antippen
+    if (settings.restTimer && settings.restSound) primeAudio()
     const set = await addSet(exercise.id, day, w, reps, workoutId)
     const all: Session[] = sessions.some((s) => s.date === day)
       ? sessions.map((s) => (s.date === day ? { ...s, sets: [...s.sets, set] } : s))
@@ -75,6 +82,9 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
       celebrate()
       showToast(`Neuer Rekord: ${exercise.name} ${formatSet(set, bw)}`, '🏆', 3800)
     }
+    void cheerAutoGoals(set)
+    // Pause nur beim echten Training heute, nicht beim Nachtragen
+    restTimer.start(exercise, settings.restTimer && day === today)
   }
 
   function stepWeight(d: number) {

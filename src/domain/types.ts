@@ -227,6 +227,11 @@ export interface PeriodGoal {
   target?: number
   unit?: string
   amount?: number
+  /**
+   * zählt von selbst: 'training' = Trainingstage im Zeitraum. `amount` wird dann
+   * nie gespeichert, sondern beim Lesen aus den Sätzen berechnet.
+   */
+  auto?: 'training'
   /** nur bei Zielen ohne Zahl */
   done: boolean
   doneAt?: number
@@ -244,6 +249,8 @@ export interface Exercise {
   name: string
   /** mit Körpergewicht: Gewicht ist Zusatzgewicht, 0 = ohne */
   bodyweight?: boolean
+  /** Pause zwischen den Sätzen in Sekunden (fehlt: Standard) – merkt sich die letzte Einstellung */
+  restSeconds?: number
   /** eigene Notiz: Sitzeinstellung, Griff, Ausführung … */
   note?: string
   order: number
@@ -292,9 +299,13 @@ export interface Settings {
   /** Tageswechsel in Stunden nach Mitternacht (0–4) */
   dayStartHour: number
   density: Density
+  /** Pausen-Timer nach jedem eingetragenen Satz */
+  restTimer: boolean
+  /** Ton, wenn die Pause vorbei ist */
+  restSound: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayStartHour: 0, density: 'normal' }
+export const DEFAULT_SETTINGS: Settings = { dayStartHour: 0, density: 'normal', restTimer: true, restSound: true }
 
 /** Für die Berechnungen: an welchen Tagen wurde ein Habit erledigt (bzw. ausgesetzt)? */
 export type DoneSet = ReadonlySet<DateStr>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { deletePeriodGoal, savePeriodGoal } from '../db/goalsRepo'
-import { PERIOD_SCOPES, PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodName, periodOf, SCOPE_TEXT } from '../domain/periodGoals'
+import { looksLikeTraining, PERIOD_SCOPES, PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodName, periodOf, SCOPE_TEXT } from '../domain/periodGoals'
 import type { DateStr } from '../domain/dates'
 import type { PeriodGoal, PeriodScope } from '../domain/types'
 import { confirmDialog } from '../lib/confirm'
@@ -36,6 +36,9 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
   const [counted, setCounted] = useState(editing?.target !== undefined)
   const [target, setTarget] = useState(String(editing?.target ?? 3))
   const [unit, setUnit] = useState(editing?.unit ?? 'Mal')
+  // Automatisch zählen: bis zur eigenen Wahl vorgeschlagen, wenn der Titel nach Training klingt
+  const [autoChoice, setAutoChoice] = useState<boolean | null>(editing ? editing.auto === 'training' : null)
+  const auto = autoChoice ?? looksLikeTraining(title)
 
   const n = Number(target.replace(',', '.'))
   const valid = title.trim() !== '' && (!counted || (Number.isFinite(n) && n > 0 && n <= 100000))
@@ -44,7 +47,7 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
     e.preventDefault()
     if (!valid) return
     await savePeriodGoal(
-      { title, scope, period: editing?.period ?? state.period ?? periodOf(scope, today), ...(counted ? { target: n, unit } : {}) },
+      { title, scope, period: editing?.period ?? state.period ?? periodOf(scope, today), ...(counted ? { target: n, unit, ...(auto ? { auto: 'training' as const } : {}) } : {}) },
       editing?.id,
     )
     onClose()
@@ -160,6 +163,13 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
               </button>
             ))}
           </div>
+          <label className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-2">
+            <span className="text-[16px] leading-snug">
+              🏋️ Trainingstage automatisch zählen
+              <span className="block text-[13px] text-muted">Jeder Tag mit einem Satz im Training zählt mit</span>
+            </span>
+            <input type="checkbox" checked={auto} onChange={(e) => setAutoChoice(e.target.checked)} aria-label="Trainingstage automatisch zählen" className="size-5 shrink-0 accent-[var(--accent)]" />
+          </label>
         </div>
       )}
     </BottomSheet>

@@ -350,3 +350,30 @@ describe('Backup mit Workouts (Format 12)', () => {
     expect(b.exercises.map((e) => e.note ?? null)).toEqual(['Kurzhantel, Ellbogen eng', null])
   })
 })
+
+describe('Backup: automatische Ziele, Pausen, Trainings-Einstellungen', () => {
+  const b = parseBackup(
+    JSON.stringify({
+      ...valid,
+      version: 12,
+      settings: { dayStartHour: 2, density: 'gross', restTimer: false },
+      periodGoals: [
+        { id: 'a', title: 'Gym', scope: 'woche', period: '2026-11-30', target: 3, unit: 'Mal', amount: 99, auto: 'training' },
+        { id: 'b', title: 'Ohne Zahl', scope: 'woche', period: '2026-11-30', auto: 'training' },
+      ],
+      exercises: [{ id: 'e1', name: 'Kreuzheben', restSeconds: 180 }, { id: 'e2', name: 'Curls', restSeconds: 5 }],
+    }),
+  )
+  it('automatisches Ziel: Kennzeichen bleibt, gespeicherte Zahl wird verworfen', () => {
+    expect(b.periodGoals.map((g) => [g.id, g.auto ?? null, g.amount ?? null])).toEqual([
+      ['a', 'training', null],
+      ['b', null, null],
+    ])
+  })
+  it('Pause je Übung nur im erlaubten Bereich', () => {
+    expect(b.exercises.map((e) => e.restSeconds ?? null)).toEqual([180, null])
+  })
+  it('Einstellungen: Timer aus, Ton fehlt → an', () => {
+    expect(b.settings).toEqual({ dayStartHour: 2, density: 'gross', restTimer: false, restSound: true })
+  })
+})

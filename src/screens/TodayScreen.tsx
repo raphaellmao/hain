@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { amountsFor, doneFor, excusedSet, excusesFor, useAmountMap, useDoneMap, useExcuseMap, useHabits, useMeta, useRoutines, useSettings, useTimers, useToday } from '../db/hooks'
+import { amountsFor, doneFor, excusedSet, excusesFor, useAmountMap, useDoneMap, useExcuseMap, useHabits, useRoutines, useSettings, useTimers, useToday } from '../db/hooks'
 import { groupByRoutine } from '../domain/routine'
 import { perfectStats } from '../domain/perfect'
 import { missedBefore, missedText } from '../domain/missed'
@@ -24,6 +24,7 @@ import { HABIT_TEMPLATES } from '../domain/templates'
 import { ReviewCard } from '../components/ReviewCard'
 import { TodayTodos } from '../components/TodayTodos'
 import { TodayHub } from '../components/TodayHub'
+import { BackupHint } from '../components/BackupHint'
 import { Tree } from '../tree/Tree'
 import { SettingsButton } from '../components/SettingsButton'
 
@@ -38,7 +39,6 @@ export function TodayScreen() {
   const sky = useSky()
   const [selected, setSelected] = useState<DateStr>(today)
   const [showRest, setShowRest] = useState(false)
-  const lastBackupAt = useMeta<number>('lastBackupAt')
   const routines = useRoutines()
 
   // Neuer Tag (z. B. App über Nacht offen) → zurück auf „Heute“
@@ -216,35 +216,13 @@ export function TodayScreen() {
         <DayNote date={selected} isToday={isToday} />
       </main>
 
-      {needsBackup(habits, lastBackupAt) && (
-        <div className="px-safe mt-8">
-          <button
-            type="button"
-            onClick={() => navigate(paths.settings, { replace: true })}
-            className="w-full rounded-2xl border border-dashed border-line px-4 py-3 text-left text-[14px] text-muted"
-          >
-            {lastBackupAt ? 'Dein letztes Backup ist über einen Monat alt.' : 'Du hast noch kein Backup.'}{' '}
-            <span className="font-semibold text-accent">Jetzt sichern ›</span>
-          </button>
-        </div>
-      )}
+      <div className="px-safe mt-8 empty:hidden">
+        <BackupHint />
+      </div>
 
       <Fab onClick={() => navigate(paths.new)} />
     </div>
   )
-}
-
-const DAY_MS = 86_400_000
-
-/**
- * Sanfte Backup-Erinnerung: ohne Backup ab 14 Tagen Nutzung, sonst wenn das
- * letzte Backup älter als 30 Tage ist. (undefined = lädt noch → nichts zeigen)
- */
-function needsBackup(habits: { createdAt: number }[], lastBackupAt: number | null | undefined): boolean {
-  if (lastBackupAt === undefined || habits.length === 0) return false
-  if (lastBackupAt) return Date.now() - lastBackupAt > 30 * DAY_MS
-  const oldest = Math.min(...habits.map((h) => h.createdAt))
-  return Date.now() - oldest > 14 * DAY_MS
 }
 
 function EmptyState({ today }: { today: DateStr }) {
@@ -258,6 +236,9 @@ function EmptyState({ today }: { today: DateStr }) {
         <ReviewCard today={today} />
         <TodayTodos today={today} />
         <TodayHub today={today} />
+        <div className="mb-3 empty:hidden">
+          <BackupHint />
+        </div>
       </div>
       <div className="size-44">
         <Tree seed={7} color="koralle" g={1.5} className="size-full" />

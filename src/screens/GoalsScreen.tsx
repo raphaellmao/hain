@@ -245,9 +245,25 @@ function PeriodGoalRow({ goal, scope, onEdit }: { goal: PeriodGoal; scope: Perio
       )}
       <button type="button" onClick={onEdit} className="relative min-h-14 min-w-0 flex-1 py-2.5 pr-2 text-left">
         <span className={`block text-[16px] leading-snug break-words ${reached && !counted ? 'text-muted line-through' : ''}`}>{goal.title}</span>
-        {counted && <span className={`mt-0.5 block text-[13px] tabular-nums ${reached ? 'font-semibold text-accent' : 'text-muted'}`}>{amountLabel(goal)}</span>}
+        {counted && (
+          <span className={`mt-0.5 block text-[13px] tabular-nums ${reached ? 'font-semibold text-accent' : 'text-muted'}`}>
+            {amountLabel(goal)}
+            {goal.auto && <span className="font-normal text-muted"> · automatisch</span>}
+          </span>
+        )}
       </button>
-      {counted && (
+      {counted && goal.auto && (
+        <button
+          type="button"
+          onClick={() => navigate(paths.training, { replace: true })}
+          aria-label={`${goal.title}: zum Training`}
+          className="relative mr-2 flex h-11 shrink-0 items-center gap-1 rounded-full bg-surface-2 px-3 text-[14px] font-medium"
+          data-auto-goal
+        >
+          🏋️ Training
+        </button>
+      )}
+      {counted && !goal.auto && (
         <div className="relative flex shrink-0 items-center pr-2">
           <button
             type="button"

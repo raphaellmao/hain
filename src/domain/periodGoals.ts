@@ -62,6 +62,22 @@ export const PERIOD_SCOPES: PeriodScope[] = ['woche', 'monat', 'jahr']
 /** Ab wie vielen Resttagen der nächste Zeitraum geplant werden kann (Wochenende, letzte Monatswoche, Dezember) */
 const PLAN_AHEAD_DAYS: Record<PeriodScope, number> = { woche: 2, monat: 7, jahr: 31 }
 
+/** Titel, bei denen das automatische Zählen der Trainingstage naheliegt */
+export const looksLikeTraining = (title: string) => /\b(gym|training|trainieren|fitness|krafttraining|workout|studio|pumpen)\b/i.test(title)
+
+/**
+ * Automatische Ziele mit ihrem aktuellen Stand füllen: Trainingstage (Tage mit
+ * mindestens einem Satz) im jeweiligen Zeitraum. Andere Ziele bleiben unverändert.
+ */
+export function withAutoAmounts(goals: PeriodGoal[], trainingDates: Iterable<DateStr>): PeriodGoal[] {
+  const dates = [...new Set(trainingDates)]
+  return goals.map((g) => {
+    if (g.auto !== 'training' || g.target === undefined) return g
+    const end = periodEnd(g.scope, g.period)
+    return { ...g, amount: dates.filter((d) => d >= g.period && d <= end).length }
+  })
+}
+
 /** Lässt sich der nächste Zeitraum schon planen? */
 export const canPlanAhead = (scope: PeriodScope, today: DateStr) => daysLeftIn(scope, periodOf(scope, today), today) <= PLAN_AHEAD_DAYS[scope]
 

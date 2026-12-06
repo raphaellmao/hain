@@ -168,6 +168,22 @@ export function SettingsScreen() {
           </div>
         </Section>
 
+        <Section title="Training" hint="Nach jedem eingetragenen Satz läuft die Pause herunter (Standard 90 s). Mit −15/+15 angepasst, merkt sich jede Übung ihre eigene Pause.">
+          <div className="overflow-hidden rounded-2xl bg-surface">
+            <label className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4">
+              <span className="text-[16px]">Pausen-Timer nach jedem Satz</span>
+              <input type="checkbox" checked={settings.restTimer} onChange={(e) => void saveSettings({ restTimer: e.target.checked })} className="size-5 accent-[var(--accent)]" />
+            </label>
+            <label className={`flex min-h-12 items-center justify-between gap-3 px-4 ${settings.restTimer ? '' : 'opacity-40'}`}>
+              <span className="text-[16px]">
+                Ton am Ende der Pause
+                <span className="block text-[13px] text-muted">Auf dem iPhone nur bei offener App und ohne Stummschalter</span>
+              </span>
+              <input type="checkbox" checked={settings.restSound} disabled={!settings.restTimer} onChange={(e) => void saveSettings({ restSound: e.target.checked })} className="size-5 accent-[var(--accent)]" />
+            </label>
+          </div>
+        </Section>
+
         <Section
           title="Tageswechsel"
           hint="Bis zu dieser Uhrzeit zählt ein Haken noch für den Vortag – praktisch bei Spät- und Nachtdienst."

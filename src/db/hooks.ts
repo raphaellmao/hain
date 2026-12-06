@@ -10,6 +10,7 @@ import { db } from './schema'
 import { type DateStr, eachDay, logicalToday } from '../domain/dates'
 import { type Absence, type BigGoal, type Exercise, type Habit, type Mood, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS } from '../domain/types'
 import type { ExcuseReason } from '../domain/excuse'
+import { withAutoAmounts } from '../domain/periodGoals'
 import type { TickStats } from '../domain/achievements'
 
 /** Aktive Habits in Listenreihenfolge, ohne gelöschte und archivierte (undefined = lädt noch). */
@@ -177,13 +178,32 @@ export function useBigGoal(id: string): BigGoal | null | undefined {
 }
 
 /** Alle Wochen- und Monatsziele (ohne gelöschte) */
+/** Wochen-/Monats-/Jahresziele – automatische (Training) schon mit ihrem aktuellen Stand */
 export function usePeriodGoals(): PeriodGoal[] | undefined {
-  return useLiveQuery(async () => (await db.periodGoals.toArray()).filter((g) => !g.deleted))
+  return useLiveQuery(async () => {
+    const goals = (await db.periodGoals.toArray()).filter((g) => !g.deleted)
+    if (!goals.some((g) => g.auto)) return goals
+    const dates = (await db.workoutSets.toArray()).filter((s) => !s.deleted).map((s) => s.date)
+    return withAutoAmounts(goals, dates)
+  })
 }
 
 /** Übungen in ihrer Reihenfolge (ohne gelöschte) */
 export function useExercises(): Exercise[] | undefined {
   return useLiveQuery(async () => (await db.exercises.orderBy('order').toArray()).filter((e) => !e.deleted))
+}
+
+/**
+ * Seit wann Hain benutzt wird: ältester Eintrag über alle Bereiche (Gewohnheiten,
+ * To-dos, Ziele, Training). null = noch nichts angelegt, undefined = lädt noch.
+ */
+export function useFirstUse(): number | null | undefined {
+  return useLiveQuery(async () => {
+    const lists = await Promise.all([db.habits.toArray(), db.todos.toArray(), db.bigGoals.toArray(), db.periodGoals.toArray(), db.exercises.toArray(), db.workoutSets.toArray()])
+    let first: number | null = null
+    for (const list of lists) for (const x of list) if (!x.deleted && (first === null || x.createdAt < first)) first = x.createdAt
+    return first
+  })
 }
 
 /** Workouts in ihrer Reihenfolge (ohne gelöschte) */

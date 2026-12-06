@@ -493,6 +493,18 @@ merkt sich `lib/trainingPending.ts` im localStorage (übersteht, dass iOS die Ap
 fehlt trotzdem etwas, holt „Fehlende Übungen“ den Rest des Workouts. Jede Übung kann eine
 **Notiz** haben (Sitzeinstellung, Griff), die auf der Trainingskarte steht.
 
+**Pausen-Timer** (`lib/restTimer.ts`, `components/RestTimer.tsx`): Nach jedem Satz (nur heute,
+nicht beim Nachtragen) läuft über der Leiste die Pause herunter – Standard 90 s, mit −15/+15
+angepasst merkt sich jede Übung ihre Pause (`Exercise.restSeconds`). Das Ende steht als
+Zeitstempel im localStorage, der Timer übersteht also Sperrbildschirm und Neustart. Am Ende
+zwei kurze Töne per Web Audio (`lib/beep.ts`; der AudioContext wird beim Antippen von
+„Satz eintragen“ freigeschaltet, wie Safari es verlangt). Abschaltbar in den Einstellungen.
+
+**Ziele zählen Training** (`PeriodGoal.auto = 'training'`): Ein Ziel mit Zahl kann die
+Trainingstage im Zeitraum selbst zählen; bei Titeln wie „Gym“ oder „Training“ ist das
+vorgeschlagen. Der Stand wird nie gespeichert, sondern beim Lesen aus den Sätzen berechnet
+(`withAutoAmounts`).
+
 **Progression** (`progressionFor` in `domain/gym.ts`): Hat beim letzten Training jeder Satz
 mit dem Arbeitsgewicht die Wiederholungen des ersten erreicht, schlägt die Karte mehr Gewicht
 vor (+2,5 kg, unter 20 kg +2 kg; ohne Zusatzgewicht eine Wiederholung mehr), sonst „Gewicht

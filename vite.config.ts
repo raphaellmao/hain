@@ -49,7 +49,19 @@ export default defineConfig({
   server: { port: 5173 },
   // Ein Bundle von ~170 kB (gzip) ist für eine App, die einmal geladen und
   // dann offline aus dem Cache läuft, unkritisch – Warnung erst ab 700 kB.
-  build: { chunkSizeWarningLimit: 700 },
+  build: {
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: {
+      output: {
+        // Bibliotheken (React, Dexie, motion …) in eine eigene Datei: Sie ändern sich selten,
+        // also lädt ein App-Update nur noch den eigenen Code neu.
+        // Was nur bei Bedarf geladen wird (QR-Code, Update-Hinweis), bleibt draußen.
+        codeSplitting: {
+          groups: [{ name: 'vendor', test: (id) => id.includes('node_modules') && !/[\\/](uqr|workbox-window)[\\/]/.test(id) }],
+        },
+      },
+    },
+  },
   test: {
     include: ['src/**/*.test.ts'],
   },

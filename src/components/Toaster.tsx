@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useToasts } from '../lib/toast'
+import { useRestTimer } from '../lib/restTimer'
 
-/** Hinweise unten über der Navigation. */
+/** Hinweise unten über der Navigation – über dem Pausen-Timer, wenn der läuft. */
 export function Toaster() {
   const toasts = useToasts()
+  const rest = useRestTimer()
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-nav z-30 flex flex-col items-center gap-2 px-4 pb-3" aria-live="polite">
+    <div className={`pointer-events-none fixed inset-x-0 bottom-nav z-30 flex flex-col items-center gap-2 px-4 ${rest ? 'pb-20' : 'pb-3'}`} aria-live="polite">
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
