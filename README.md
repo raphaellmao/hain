@@ -510,6 +510,16 @@ mit dem Arbeitsgewicht die Wiederholungen des ersten erreicht, schlägt die Kart
 vor (+2,5 kg, unter 20 kg +2 kg; ohne Zusatzgewicht eine Wiederholung mehr), sonst „Gewicht
 halten“. Eingetragene Sätze lassen sich antippen und im Blatt ändern oder löschen.
 
+**Körpergewicht** (`#/gewicht`, `domain/bodyWeight.ts`): ein Wert pro Tag (Tabelle `bodyWeights`,
+Dexie v9, Backup-Format 13). Trends rechnen mit dem gleitenden 7-Tage-Durchschnitt, weil das
+Gewicht von Tag zu Tag schwankt. Optionales Zielgewicht (`Settings.bodyTarget`) mit Fortschritt,
+Verlauf der letzten 90 Tage. Schnell-Eintrag über die Karte im Training.
+
+## Tests mit fester Uhr
+
+Was von Wochentag oder Uhrzeit abhängt (To-dos, Tagesziele), läuft über `e2e/uhr.mjs` immer an
+einem Mittwochmittag (9.12.2026, 12:00) – im Browser und im Testskript dieselbe Zeit.
+
 ## Heute als Zentrale
 
 Unter den To-dos zeigt „Heute“ (`components/TodayHub.tsx`) als Reihe kleiner Kacheln, was bei Training und Zielen dran

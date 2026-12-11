@@ -30,6 +30,7 @@ import { BigGoalScreen } from './screens/BigGoalScreen'
 import { BigGoalFormScreen } from './screens/BigGoalFormScreen'
 import { TrainingScreen } from './screens/TrainingScreen'
 import { ExerciseScreen } from './screens/ExerciseScreen'
+import { BodyWeightScreen } from './screens/BodyWeightScreen'
 
 export default function App() {
   const { density } = useSettings()
@@ -87,6 +88,9 @@ export default function App() {
       break
     case 'training':
       screen = <TrainingScreen />
+      break
+    case 'gewicht':
+      screen = <BodyWeightScreen />
       break
     case 'uebung':
       screen = <ExerciseScreen key={route.id} id={route.id} />

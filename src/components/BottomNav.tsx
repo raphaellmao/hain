@@ -23,7 +23,7 @@ export function BottomNav({ route }: { route: Route }) {
         ? 'erfolge'
         : route.name === 'ziel'
           ? 'ziele'
-          : route.name === 'uebung'
+          : route.name === 'uebung' || route.name === 'gewicht'
             ? 'training'
             : route.name
   const todos = useTodos()

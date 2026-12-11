@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Absence, BigGoal, Checkin, DayEntry, Exercise, Habit, PeriodGoal, Routine, Todo, Workout, WorkoutSet } from '../domain/types'
+import type { Absence, BigGoal, Checkin, DayEntry, Exercise, Habit, PeriodGoal, Routine, Todo, Workout, WorkoutSet, BodyWeight } from '../domain/types'
 
 /** Schlüssel-Wert-Ablage für Einstellungen und Kleinkram (z. B. letztes Backup). */
 export interface MetaEntry {
@@ -30,6 +30,7 @@ class HainDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
   workoutSets!: EntityTable<WorkoutSet, 'id'>
   workouts!: EntityTable<Workout, 'id'>
+  bodyWeights!: EntityTable<BodyWeight, 'id'>
 
   constructor() {
     super('hain')
@@ -79,6 +80,10 @@ class HainDB extends Dexie {
     // v8: Workouts (Übungen unter einer Überschrift)
     this.version(8).stores({
       workouts: 'id, order, updatedAt',
+    })
+    // v9: Körpergewicht (ein Wert pro Tag)
+    this.version(9).stores({
+      bodyWeights: 'id, date',
     })
   }
 }

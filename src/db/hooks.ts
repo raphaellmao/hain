@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './schema'
 import { type DateStr, eachDay, logicalToday } from '../domain/dates'
-import { type Absence, type BigGoal, type Exercise, type Habit, type Mood, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS } from '../domain/types'
+import { type Absence, type BigGoal, type BodyWeight, type Exercise, type Habit, type Mood, type PeriodGoal, type Routine, type Settings, type Todo, type Workout, type WorkoutSet, DEFAULT_SETTINGS } from '../domain/types'
 import type { ExcuseReason } from '../domain/excuse'
 import { withAutoAmounts } from '../domain/periodGoals'
 import type { TickStats } from '../domain/achievements'
@@ -204,6 +204,11 @@ export function useFirstUse(): number | null | undefined {
     for (const list of lists) for (const x of list) if (!x.deleted && (first === null || x.createdAt < first)) first = x.createdAt
     return first
   })
+}
+
+/** Körpergewicht – alle Messwerte ohne gelöschte, ältester zuerst */
+export function useBodyWeights(): BodyWeight[] | undefined {
+  return useLiveQuery(async () => (await db.bodyWeights.orderBy('date').toArray()).filter((w) => !w.deleted))
 }
 
 /** Workouts in ihrer Reihenfolge (ohne gelöschte) */

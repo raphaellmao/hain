@@ -303,6 +303,19 @@ export interface Settings {
   restTimer: boolean
   /** Ton, wenn die Pause vorbei ist */
   restSound: boolean
+  /** Zielgewicht in kg (fehlt: keins) */
+  bodyTarget?: number
+}
+
+/** Körpergewicht an einem Tag – höchstens ein Wert pro Tag (id = date) */
+export interface BodyWeight {
+  id: DateStr
+  date: DateStr
+  /** in kg, eine Nachkommastelle */
+  kg: number
+  /** gelöscht bleibt als Grabstein (für späteren Sync) */
+  deleted: boolean
+  updatedAt: number
 }
 
 export const DEFAULT_SETTINGS: Settings = { dayStartHour: 0, density: 'normal', restTimer: true, restSound: true }

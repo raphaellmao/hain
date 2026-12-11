@@ -401,3 +401,32 @@ describe('Backup: Schutz vor kaputten oder manipulierten Dateien', () => {
     expect(b.todos.map((t) => t.id)).toEqual(['ok-1'])
   })
 })
+
+describe('Backup: Körpergewicht (Format 13)', () => {
+  const b = parseBackup(
+    JSON.stringify({
+      ...valid,
+      version: 13,
+      settings: { dayStartHour: 0, bodyTarget: 78.04 },
+      bodyWeights: [
+        { date: '2026-12-01', kg: 84.26 },
+        { date: '2026-12-01', kg: 90 },
+        { date: '2026-12-02', kg: 5 },
+        { date: 'gestern', kg: 80 },
+        { date: '2026-12-03', kg: 83.9, updatedAt: 7 },
+      ],
+    }),
+  )
+  it('ein Wert pro Tag, gerundet, unplausible fallen weg', () => {
+    expect(b.bodyWeights.map((w) => [w.id, w.kg])).toEqual([
+      ['2026-12-01', 84.3],
+      ['2026-12-03', 83.9],
+    ])
+  })
+  it('Zielgewicht aus den Einstellungen', () => {
+    expect(b.settings.bodyTarget).toBe(78)
+  })
+  it('ältere Backups: kein Gewicht', () => {
+    expect(parseBackup(JSON.stringify(valid)).bodyWeights).toEqual([])
+  })
+})

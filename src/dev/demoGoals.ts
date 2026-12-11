@@ -65,11 +65,20 @@ export async function hainDemoGoals(today: DateStr) {
     for (let s = 0; s < 3; s++) add('demo-ex3', d, 0, 6 + i - (s === 2 ? 1 : 0))
   })
 
-  await db.transaction('rw', [db.bigGoals, db.periodGoals, db.exercises, db.workoutSets, db.workouts], async () => {
+  await db.transaction('rw', [db.bigGoals, db.periodGoals, db.exercises, db.workoutSets, db.workouts, db.bodyWeights], async () => {
     if (!(await db.bigGoals.get(goal.id))) await db.bigGoals.put(goal)
     for (const g of periodGoals) if (!(await db.periodGoals.get(g.id))) await db.periodGoals.put(g)
     for (const e of exercises) if (!(await db.exercises.get(e.id))) await db.exercises.put(e)
     for (const s of sets) if (!(await db.workoutSets.get(s.id))) await db.workoutSets.put(s)
     for (const w of workouts) if (!(await db.workouts.get(w.id))) await db.workouts.put(w)
+    // Körpergewicht: 60 Tage, langsam runter, mit Tagesschwankung, nicht jeden Tag gewogen
+    if ((await db.bodyWeights.count()) === 0) {
+      for (let i = 60; i >= 0; i--) {
+        if (i % 3 === 1) continue
+        const date = addDays(today, -i)
+        const kg = Math.round((82.4 + i * 0.06 + Math.sin(i * 1.7) * 0.5) * 10) / 10
+        await db.bodyWeights.put({ id: date, date, kg, deleted: false, updatedAt: now })
+      }
+    }
   })
 }

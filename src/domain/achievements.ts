@@ -88,6 +88,8 @@ interface Context {
   periodGoals?: PeriodGoal[]
   workoutSets?: WorkoutSet[]
   workouts?: Workout[]
+  /** Anzahl der Tage mit Körpergewicht */
+  weighDays?: number
 }
 
 const maxOf = (xs: number[]) => (xs.length ? Math.max(...xs) : 0)
@@ -310,6 +312,7 @@ export function computeAchievements(ctx: Context): Achievement[] {
   a('volltreffer', '🎯', 'Volltreffer', 'In einer Woche alle Wochenziele erreicht (mindestens zwei).', 'ziele', 'silber', perfectPeriods(ctx.periodGoals ?? [], 'woche'), 1)
   a('monat-gemeistert', '🗓️', 'Monat gemeistert', 'In einem Monat alle Monatsziele erreicht (mindestens zwei).', 'ziele', 'gold', perfectPeriods(ctx.periodGoals ?? [], 'monat'), 1)
   a('jahr-gemeistert', '🎆', 'Jahr gemeistert', 'In einem Jahr alle Jahresziele erreicht (mindestens zwei).', 'ziele', 'legendaer', perfectPeriods(ctx.periodGoals ?? [], 'jahr'), 1)
+  a('gewicht-im-blick', '⚖️', 'Gewicht im Blick', 'An 10 Tagen das Körpergewicht eingetragen.', 'ziele', 'bronze', Math.min(ctx.weighDays ?? 0, 10), 10)
   a('workout-gebaut', '📋', 'Trainingsplan', 'Ein Workout mit mindestens drei Übungen angelegt.', 'ziele', 'bronze', (ctx.workouts ?? []).some((w) => w.exerciseIds.length >= 3) ? 1 : 0, 1)
   a('erstes-training', '🏋️', 'Erstes Training', 'Das erste Training eingetragen.', 'ziele', 'bronze', Math.min(gymDays, 1), 1)
   a('stammgast', '💪', 'Stammgast', 'An 25 Tagen trainiert.', 'ziele', 'silber', gymDays, 25)

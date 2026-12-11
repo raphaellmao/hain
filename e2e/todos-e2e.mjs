@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer-core'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { festeUhr, jetzt } from './uhr.mjs'
 
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const OUT = new URL('./bilder/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
@@ -23,6 +24,8 @@ const browser = await puppeteer.launch({
   args: ['--no-first-run', '--disable-features=Translate'],
 })
 const page = await browser.newPage()
+// Feste Uhr (Mittwochmittag): sonst hängt das Ergebnis von Wochentag und Uhrzeit ab
+await festeUhr(page)
 await page.emulate({
   viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',
@@ -132,7 +135,8 @@ await page.evaluate(async () => {
 await page.goto(BASE, { waitUntil: 'networkidle0' })
 await sleep(500)
 await shot('t1-heute')
-check('„Heute“ zeigt die To-do-Karte', await page.evaluate(() => document.body.innerText.includes('Zahnarzt anrufen')))
+// Überfälliges (die Migrations-To-dos vom 20.11.) steht vorn – es geht nur darum, dass die Karte da ist
+check('„Heute“ zeigt die To-do-Karte', await page.evaluate(() => /To-dos · \d+ für heute/i.test(document.body.textContent)))
 const badge = await page.evaluate(() => document.querySelector('nav [aria-label^="To-dos"]')?.getAttribute('aria-label'))
 // 3 dringend (gestern, 2× heute) – am Sonntag kommen die Wochenaufgaben dazu
 const urgentNow = await page.evaluate(async () => {
@@ -292,7 +296,7 @@ await inGroup('Uhrzeiten', '18:00')
 await inGroup('Erinnern an welchem Tag', 'Heute')
 const presetsToday = await page.evaluate(() => [...document.querySelectorAll('[aria-label="Uhrzeiten"] button')].map((b) => b.textContent))
 const pad2 = (n) => String(n).padStart(2, '0')
-const nowHm = (() => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}` })()
+const nowHm = (() => { const d = jetzt(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}` })()
 check('Heute werden keine vergangenen Uhrzeiten angeboten', presetsToday.filter((t) => /^\d\d:\d\d$/.test(t)).every((t) => t > nowHm), `${nowHm}: ${presetsToday.join(', ')}`)
 // Drehen am Rad legt noch nichts an
 await setTime('23:30')

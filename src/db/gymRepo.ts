@@ -3,6 +3,7 @@
  */
 import { db } from './schema'
 import type { DateStr } from '../domain/dates'
+import { cleanKg } from '../domain/bodyWeight'
 import { EXERCISE_NAME_MAX, EXERCISE_NOTE_MAX, MAX_REPS, MAX_WEIGHT, REST_MAX, REST_MIN } from '../domain/gym'
 import { MAX_WORKOUT_EXERCISES, WORKOUT_NAME_MAX } from '../domain/workouts'
 import type { Exercise, Workout, WorkoutSet } from '../domain/types'
@@ -132,4 +133,18 @@ export async function reorderWorkouts(ids: string[]): Promise<void> {
   await db.transaction('rw', db.workouts, async () => {
     for (const [i, id] of ids.entries()) await db.workouts.update(id, { order: i + 1, updatedAt: now })
   })
+}
+
+// ── Körpergewicht ─────────────────────────────────────────────────────────────
+
+/** Gewicht für einen Tag eintragen oder überschreiben (ein Wert pro Tag) */
+export async function setBodyWeight(date: DateStr, kg: number): Promise<void> {
+  const v = cleanKg(kg)
+  if (v === null) throw new Error('Unplausibles Gewicht')
+  await db.bodyWeights.put({ id: date, date, kg: v, deleted: false, updatedAt: Date.now() })
+}
+
+/** Eintrag eines Tages löschen (weich) */
+export async function deleteBodyWeight(date: DateStr): Promise<void> {
+  await db.bodyWeights.update(date, { deleted: true, updatedAt: Date.now() })
 }

@@ -9,6 +9,7 @@ import type { Exercise, Workout, WorkoutSet } from '../domain/types'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ExercisePickerSheet } from '../components/ExercisePickerSheet'
 import { WorkoutSheet } from '../components/WorkoutSheet'
+import { BodyWeightCard } from '../components/BodyWeightCard'
 import { SheetLayer } from '../components/SheetLayer'
 import { IconChevronLeft, IconChevronRight, IconPlus } from '../components/icons'
 import { tick } from '../lib/haptics'
@@ -204,6 +205,12 @@ export function TrainingScreen() {
           <p className="px-1 text-[14px] leading-snug text-muted">
             Trag jeden Satz mit Gewicht und Wiederholungen ein. Beim nächsten Mal siehst du sofort, was du letztes Mal gedrückt hast – und ob du stärker geworden bist.
           </p>
+        )}
+
+        {isToday && (
+          <div className="mt-3">
+            <BodyWeightCard today={today} />
+          </div>
         )}
 
         {pastDays.length > 0 && (

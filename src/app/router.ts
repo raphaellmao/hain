@@ -26,6 +26,7 @@ export type Route =
   | { name: 'zielForm'; id?: string }
   | { name: 'training' }
   | { name: 'uebung'; id: string }
+  | { name: 'gewicht' }
 
 export const paths = {
   today: '/',
@@ -49,6 +50,7 @@ export const paths = {
   zielForm: (id?: string) => (id ? `/ziel/${id}/bearbeiten` : '/ziel/neu'),
   training: '/training',
   uebung: (id: string) => `/uebung/${id}`,
+  gewicht: '/gewicht',
 }
 
 export function parseHash(hash: string): Route {
@@ -69,6 +71,7 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === 'training') return { name: 'training' }
   if (parts[0] === 'uebung' && parts[1]) return { name: 'uebung', id: parts[1] }
+  if (parts[0] === 'gewicht') return { name: 'gewicht' }
   if (parts[0] === 'routine') return { name: 'routine', id: parts[1] && parts[1] !== 'neu' ? parts[1] : undefined }
   if (parts[0] === 'habit' && parts[1]) {
     return parts[2] === 'bearbeiten' ? { name: 'edit', id: parts[1] } : { name: 'habit', id: parts[1] }

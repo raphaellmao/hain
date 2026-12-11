@@ -39,7 +39,7 @@ await page.evaluate(async () => {
   await db.habits.put({ ...h, id: 'x-h', name: long, emoji: '👨‍👩‍👧‍👦', order: 99 })
 })
 
-const routes = ['#/', '#/todos', '#/garten', '#/erfolge', '#/einstellungen', '#/ziele', '#/ziel/demo-goal-1', '#/ziel/neu', '#/training', '#/uebung/demo-ex1', '#/rueckblick', '#/habit/demo-1', '#/habit/demo-8', '#/habit/x-h', '#/neu', '#/habit/demo-1/bearbeiten']
+const routes = ['#/', '#/todos', '#/garten', '#/erfolge', '#/einstellungen', '#/ziele', '#/ziel/demo-goal-1', '#/ziel/neu', '#/training', '#/uebung/demo-ex1', '#/gewicht', '#/rueckblick', '#/habit/demo-1', '#/habit/demo-8', '#/habit/x-h', '#/neu', '#/habit/demo-1/bearbeiten']
 const problems = []
 for (const scheme of ['dark', 'light']) {
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }])

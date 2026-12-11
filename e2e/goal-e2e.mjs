@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer-core'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { festeUhr, jetzt } from './uhr.mjs'
 
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const OUT = new URL('./bilder/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
@@ -17,6 +18,8 @@ const check = (name, ok, extra = '') => {
 
 const browser = await puppeteer.launch({ executablePath: EDGE, headless: 'new', userDataDir: mkdtempSync(join(tmpdir(), 'hain-goal-')), args: ['--no-first-run'] })
 const page = await browser.newPage()
+// Feste Uhr (Mittwochmittag): sonst hängt das Ergebnis von Wochentag und Uhrzeit ab
+await festeUhr(page)
 await page.emulate({ viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' })
 const errors = []
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
@@ -51,8 +54,8 @@ const db = (fn, ...args) =>
   )
 const pad = (n) => String(n).padStart(2, '0')
 const dateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const today = dateStr(new Date())
-const yesterday = dateStr(new Date(Date.now() - 86_400_000))
+const today = dateStr(jetzt())
+const yesterday = dateStr(new Date(jetzt().getTime() - 86_400_000))
 const habitByName = (name) => db((db, name) => db.habits.filter((h) => h.name === name && !h.deleted).first(), name)
 const day = (id, d) => db((db, id) => db.checkins.get(id), `${id}_${d}`)
 const rowButton = (name) => `main li button[aria-label^="${name}:"]`
