@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { navigate, paths } from '../app/router'
 import { useBigGoals, useExercises, usePeriodGoals, useWorkouts, useWorkoutSets } from '../db/hooks'
 import { setGoalTaskDone } from '../db/goalsRepo'
@@ -10,16 +10,15 @@ import { startWorkout } from '../lib/trainingPending'
 import { celebrate, tick } from '../lib/haptics'
 import { showToast } from '../lib/toast'
 import { CheckCircle } from './CheckCircle'
-import { IconChevronRight } from './icons'
 
 const ago = (last: DateStr, today: DateStr) => {
   const d = diffDays(last, today)
-  return d === 1 ? 'gestern' : d < 7 ? `vor ${d} Tagen` : d < 14 ? 'vor einer Woche' : `vor ${Math.floor(d / 7)} Wochen`
+  return d === 1 ? 'gestern' : d < 7 ? `vor ${d} Tagen` : d < 14 ? 'vor 1 Woche' : `vor ${Math.floor(d / 7)} Wochen`
 }
 
 /**
- * Auf „Heute“: was bei Training und Zielen gerade dran ist – nächstes Workout,
- * Stand der Wochenziele, nächster Schritt zum großen Ziel. Zeigt nur, was es gibt.
+ * Auf „Heute“: was bei Training und Zielen dran ist – als eine Reihe kleiner
+ * Kacheln, damit die Gewohnheiten weiter oben bleiben. Zeigt nur, was es gibt.
  */
 export function TodayHub({ today }: { today: DateStr }) {
   const sets = useWorkoutSets()
@@ -50,73 +49,61 @@ export function TodayHub({ today }: { today: DateStr }) {
 
   if (!training && week.length === 0 && !step) return null
   const reached = week.filter(isReached).length
-  const open = week.filter((g) => !isReached(g))
+  const tiles = [training, week.length > 0, step].filter(Boolean).length
 
   return (
-    <section className="mb-3 flex flex-col overflow-hidden rounded-3xl bg-surface" aria-label="Fokus" data-today-hub>
-      {training && (
-        <div className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2 last:border-0" data-hub="training">
-          <button type="button" onClick={() => navigate(paths.training, { replace: true })} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-            <span className="text-[24px]" aria-hidden>
-              {training.kind === 'next' ? training.workout.emoji : '🏋️'}
-            </span>
-            <span className="min-w-0 flex-1">
-              {training.kind === 'done' && (
-                <>
-                  <span className="block truncate text-[16px] font-semibold">Heute trainiert: {training.title}</span>
-                  <span className="block text-[13px] text-muted">{training.sets} {training.sets === 1 ? 'Satz' : 'Sätze'} · stark 💪</span>
-                </>
-              )}
-              {training.kind === 'next' && (
-                <>
-                  <span className="block truncate text-[16px] font-semibold">{training.workout.name} ist dran</span>
-                  <span className="block text-[13px] text-muted">{training.last ? `zuletzt ${ago(training.last, today)}` : 'noch nie trainiert'}</span>
-                </>
-              )}
-              {training.kind === 'last' && (
-                <>
-                  <span className="block text-[16px] font-semibold">Training</span>
-                  <span className="block text-[13px] text-muted">zuletzt {ago(training.last, today)}</span>
-                </>
-              )}
-            </span>
-          </button>
-          {training.kind === 'next' ? (
-            <button
-              type="button"
-              onClick={() => {
-                tick()
-                startWorkout(today, training.workout, [])
-                navigate(paths.training, { replace: true })
-              }}
-              className="h-9 shrink-0 rounded-full bg-accent px-3.5 text-[14px] font-semibold text-accent-ink"
-            >
-              Starten
-            </button>
-          ) : (
-            <IconChevronRight width={18} height={18} className="shrink-0 text-muted" />
-          )}
-        </div>
+    <section className={`mb-3 grid gap-2 ${tiles === 3 ? 'grid-cols-3' : tiles === 2 ? 'grid-cols-2' : 'grid-cols-1'}`} aria-label="Fokus" data-today-hub>
+      {training?.kind === 'next' && (
+        <Tile
+          hub="training"
+          label={`${training.workout.name} starten – zuletzt ${training.last ? ago(training.last, today) : 'noch nie'}`}
+          onClick={() => {
+            tick()
+            startWorkout(today, training.workout, [])
+            navigate(paths.training, { replace: true })
+          }}
+          icon={training.workout.emoji}
+          title={training.workout.name}
+          sub={training.last ? ago(training.last, today) : 'noch nie'}
+          accent="Starten ›"
+        />
+      )}
+      {training?.kind === 'done' && (
+        <Tile
+          hub="training"
+          label={`Heute trainiert: ${training.title}, ${training.sets} ${training.sets === 1 ? 'Satz' : 'Sätze'}`}
+          onClick={() => navigate(paths.training, { replace: true })}
+          icon="✅"
+          title={training.title}
+          sub={`heute · ${training.sets} ${training.sets === 1 ? 'Satz' : 'Sätze'}`}
+        />
+      )}
+      {training?.kind === 'last' && (
+        <Tile hub="training" label={`Training, zuletzt ${ago(training.last, today)}`} onClick={() => navigate(paths.training, { replace: true })} icon="🏋️" title="Training" sub={ago(training.last, today)} />
       )}
 
       {week.length > 0 && (
-        <button type="button" onClick={() => navigate(paths.ziele, { replace: true })} className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2 text-left last:border-0" data-hub="woche">
-          <span className="text-[24px]" aria-hidden>
-            🎯
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-semibold tabular-nums">
-              Wochenziele {reached} / {week.length}
-              {reached === week.length && ' – alle erreicht 🎉'}
-            </span>
-            {open.length > 0 && <span className="block truncate text-[13px] text-muted">offen: {open.map((g) => g.title).join(' · ')}</span>}
-          </span>
-          <IconChevronRight width={18} height={18} className="shrink-0 text-muted" />
-        </button>
+        <Tile
+          hub="woche"
+          label={`Wochenziele ${reached} von ${week.length} erreicht`}
+          onClick={() => navigate(paths.ziele, { replace: true })}
+          icon={reached === week.length ? '🎉' : '🎯'}
+          title={`${reached} / ${week.length}`}
+          sub="Wochenziele"
+        />
       )}
 
       {step && (
-        <div className="flex min-h-14 items-center gap-3 px-4 py-2" data-hub="ziel">
+        <div className="relative" data-hub="ziel">
+          <Tile
+            hub="ziel-oeffnen"
+            label={`Nächster Schritt: ${step.task.title} (${step.goal.title})`}
+            onClick={() => navigate(paths.ziel(step.goal.id))}
+            icon={step.goal.emoji}
+            title={step.task.title}
+            sub="Nächster Schritt"
+            clampTitle
+          />
           <button
             type="button"
             role="checkbox"
@@ -130,21 +117,36 @@ export function TodayHub({ today }: { today: DateStr }) {
                 showToast(`Erledigt: ${step.task.title}`, step.goal.emoji)
               })
             }}
-            className="-m-1 shrink-0 p-1"
+            className="absolute top-1.5 right-1.5 p-1"
           >
-            <CheckCircle done={false} color="var(--accent)" size={28} />
-          </button>
-          <button type="button" onClick={() => navigate(paths.ziel(step.goal.id))} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] text-muted">
-                Nächster Schritt · {step.goal.emoji} {step.goal.title}
-              </span>
-              <span className="block text-[16px] font-semibold leading-snug">{step.task.title}</span>
-            </span>
-            <IconChevronRight width={18} height={18} className="shrink-0 text-muted" />
+            <CheckCircle done={false} color="var(--accent)" size={24} />
           </button>
         </div>
       )}
     </section>
+  )
+}
+
+/** Eine Kachel: Symbol, kurzer Titel, eine Zeile darunter – alles antippbar */
+function Tile({ hub, label, onClick, icon, title, sub, accent, clampTitle }: {
+  hub: string
+  label: string
+  onClick: () => void
+  icon: ReactNode
+  title: string
+  sub: string
+  /** Aufforderung unten (z. B. „Starten ›“) statt der grauen Zeile */
+  accent?: string
+  /** Titel darf zwei Zeilen haben (Aufträge sind länger) */
+  clampTitle?: boolean
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} className="flex h-full min-h-24 w-full min-w-0 flex-col items-start rounded-2xl bg-surface p-3 text-left" data-hub={hub}>
+      <span className="text-[22px] leading-none" aria-hidden>
+        {icon}
+      </span>
+      <span className={`mt-1.5 w-full text-[15px] leading-tight font-semibold ${clampTitle ? 'line-clamp-2 pr-5' : 'truncate'}`}>{title}</span>
+      <span className={`mt-auto w-full truncate pt-0.5 text-[12px] ${accent ? 'font-semibold text-accent' : 'text-muted'}`}>{accent ?? sub}</span>
+    </button>
   )
 }

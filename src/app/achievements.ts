@@ -48,28 +48,34 @@ export function AchievementWatcher() {
 
   useEffect(() => {
     if (!list) return
-    const achieved = list.filter((a) => a.achieved)
-    let seen: string[] | null = null
-    try {
-      seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null')
-    } catch {
-      seen = null
-    }
-    if (seen) {
-      const fresh = achieved.filter((a) => !seen!.includes(a.id))
-      // Mehrere auf einmal (z. B. nach einem Import) als ein Hinweis statt eines Stapels
-      if (fresh.length === 1) showToast(`${TIERS[fresh[0].tier].label}-Erfolg: ${fresh[0].title}`, fresh[0].emoji, 3800)
-      else if (fresh.length > 1) {
-        const names = fresh.slice(0, 2).map((a) => a.title).join(', ')
-        showToast(`${fresh.length} neue Erfolge: ${names}${fresh.length > 2 ? ' …' : ''}`, '🏆', 4500)
-      }
-    }
-    try {
-      localStorage.setItem(SEEN_KEY, JSON.stringify(achieved.map((a) => a.id)))
-    } catch {
-      /* privater Modus – dann eben ohne Merken */
-    }
+    // Kurz warten, bis alle Daten geladen sind – sonst kommen die Meldungen in mehreren Schüben
+    const timer = window.setTimeout(() => announce(list), 1200)
+    return () => window.clearTimeout(timer)
   }, [list])
 
   return null
+}
+
+/** Neu Freigeschaltetes melden (mehrere auf einmal als ein Hinweis) und merken */
+function announce(list: Achievement[]) {
+  const achieved = list.filter((a) => a.achieved)
+  let seen: string[] | null = null
+  try {
+    seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null')
+  } catch {
+    seen = null
+  }
+  if (seen) {
+    const fresh = achieved.filter((a) => !seen!.includes(a.id))
+    if (fresh.length === 1) showToast(`${TIERS[fresh[0].tier].label}-Erfolg: ${fresh[0].title}`, fresh[0].emoji, 3800)
+    else if (fresh.length > 1) {
+      const names = fresh.slice(0, 2).map((a) => a.title).join(', ')
+      showToast(`${fresh.length} neue Erfolge: ${names}${fresh.length > 2 ? ' …' : ''}`, '🏆', 4500)
+    }
+  }
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(achieved.map((a) => a.id)))
+  } catch {
+    /* privater Modus – dann eben ohne Merken */
+  }
 }

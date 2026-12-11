@@ -120,7 +120,7 @@ check('Satz gehört zum Workout', set?.workoutId === armeId && set?.weight === 1
 check('Zähler 1 / 4 Übungen, Tag: 1 Übung · 1 Satz', (await body()).includes('1 / 4 Übungen') && (await body()).includes('1 Übung · 1 Satz'))
 
 // Übung heute auslassen
-await page.evaluate(() => [...document.querySelectorAll('[data-exercise="Kickbacks"] button')].find((b) => b.textContent.includes('Heute auslassen')).click())
+await page.evaluate(() => [...document.querySelectorAll('[data-exercise="Kickbacks"] button')].find((b) => b.getAttribute('aria-label') === 'Heute auslassen').click())
 await sleep(400)
 check('„Heute auslassen“ nimmt die Karte raus', (await groups())[0].cards.join() === 'Hammercurls,Bizepscurls,Trizepsdrücken')
 

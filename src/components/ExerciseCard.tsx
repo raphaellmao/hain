@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { navigate, paths } from '../app/router'
 import { addSet, deleteSet, updateSet } from '../db/gymRepo'
@@ -94,17 +94,31 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
 
   return (
     <section className="rounded-3xl bg-surface p-4" aria-label={exercise.name} data-exercise={exercise.name}>
-      <button type="button" onClick={() => navigate(paths.uebung(exercise.id))} className="-my-1 flex w-full items-center justify-between gap-2 py-1 text-left">
-        <h3 className="min-w-0 truncate text-[18px] font-semibold">{exercise.name}</h3>
-        <span className="flex shrink-0 items-center text-[14px] font-medium text-accent">
-          Verlauf
-          <IconChevronRight width={18} height={18} />
-        </span>
-      </button>
+      <div className="-my-1 flex items-center gap-1">
+        <button type="button" onClick={() => navigate(paths.uebung(exercise.id))} className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left">
+          <h3 className="min-w-0 truncate text-[18px] font-semibold">{exercise.name}</h3>
+          <span className="flex shrink-0 items-center text-[14px] font-medium text-accent">
+            Verlauf
+            <IconChevronRight width={18} height={18} />
+          </span>
+        </button>
+        {current.length === 0 && onRemove && (
+          <button type="button" onClick={onRemove} aria-label="Heute auslassen" title="Heute auslassen" className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-[17px] text-muted">
+            ✕
+          </button>
+        )}
+      </div>
       <p className="mt-0.5 text-[14px] text-muted" data-last-time>
         {prev ? (
           <>
-            Letztes Mal ({dayLabel(prev.date, today)}): <span className="text-ink tabular-nums">{prev.sets.map((s) => formatSet(s, bw)).join(' · ')}</span>
+            Letztes Mal ({dayLabel(prev.date, today)}):{' '}
+            {/* Sätze nie mittendrin umbrechen („77,5 ×“ / „7“) */}
+            {prev.sets.map((s, i) => (
+              <Fragment key={s.id}>
+                {i > 0 && ' · '}
+                <span className="whitespace-nowrap text-ink tabular-nums">{formatSet(s, bw)}</span>
+              </Fragment>
+            ))}
           </>
         ) : (
           'Zum ersten Mal – leg los!'
@@ -126,12 +140,6 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
           {progression.text}
         </p>
       )}
-      {current.length === 0 && onRemove && (
-        <button type="button" onClick={onRemove} className="mt-1 h-9 text-[14px] font-medium text-muted underline-offset-2 hover:underline">
-          Heute auslassen
-        </button>
-      )}
-
       {current.length > 0 && (
         <ol className="mt-3 flex flex-col gap-1">
           <AnimatePresence initial={false}>

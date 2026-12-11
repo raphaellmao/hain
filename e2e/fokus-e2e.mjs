@@ -23,7 +23,14 @@ page.on('console', (m) => {
   if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(`console: ${m.text()}`)
 })
 const shot = (name) => page.screenshot({ path: join(OUT, `${name}.png`) })
-const text = (sel) => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', sel)
+// Text samt Beschriftungen (die Kacheln auf „Heute“ sagen das Wichtigste im aria-label)
+const text = (sel) =>
+  page.evaluate((s) => {
+    const el = document.querySelector(s)
+    if (!el) return ''
+    const labels = [el, ...el.querySelectorAll('[aria-label]')].map((x) => x.getAttribute('aria-label') ?? '')
+    return `${labels.join(' | ')} | ${el.textContent}`
+  }, sel)
 const tapIn = async (sel, label) => {
   const ok = await page.evaluate(
     (s, t) => {
@@ -69,9 +76,11 @@ await sleep(800)
 // ── Heute als Zentrale ───────────────────────────────────────────────────────────
 check('Fokus-Karte auf „Heute“', (await page.$('[data-today-hub]')) !== null)
 const tr = await text('[data-hub="training"]')
-check('Training: nächstes Workout ist dran', tr.includes('Oberkörper ist dran') && tr.includes('zuletzt'), tr)
+check('Training: nächstes Workout ist dran', tr.includes('Oberkörper starten') && tr.includes('zuletzt'), tr)
 const wk = await text('[data-hub="woche"]')
-check('Wochenziele 0 / 2 mit offenen', wk.includes('Wochenziele 0 / 2') && wk.includes('Gym') && wk.includes('Steuererklärung'), wk)
+check('Wochenziele 0 / 2', wk.includes('Wochenziele 0 von 2 erreicht') && wk.includes('0 / 2'), wk)
+const hubHeight = await page.evaluate(() => document.querySelector('[data-today-hub]').getBoundingClientRect().height)
+check('Fokus als eine Reihe Kacheln (niedrig)', hubHeight < 140, String(Math.round(hubHeight)))
 const zi = await text('[data-hub="ziel"]')
 check('Nächster Schritt zum großen Ziel', zi.includes('Halbmarathon') && zi.includes('3× pro Woche 30 Minuten locker laufen'), zi)
 await shot('fokus-heute')
@@ -82,7 +91,7 @@ check('Abgehakt direkt auf „Heute“', t3?.done === true && typeof t3.doneAt =
 check('… dann kommt der nächste Schritt', (await text('[data-hub="ziel"]')).includes('Ruhepuls'))
 
 // Workout von „Heute“ aus starten
-await tapIn('[data-hub="training"]', 'Starten')
+await tapIn('[data-today-hub]', 'Oberkörper starten')
 await sleep(600)
 check('„Starten“ führt ins Training', page.url().endsWith('#/training'), page.url())
 const ober = await page.evaluate(() => [...document.querySelectorAll('[data-workout-group="Oberkörper"] [data-exercise]')].map((c) => c.getAttribute('data-exercise')))
@@ -93,14 +102,14 @@ const bank = await page.evaluate(() => {
   const p = document.querySelector('[data-exercise="Bankdrücken"] [data-progression]')
   return { kind: p?.getAttribute('data-progression'), text: p?.textContent ?? '', w: document.querySelector('[data-exercise="Bankdrücken"] input[aria-label="Gewicht"]').value }
 })
-check('Bankdrücken (8 · 8 · 7): Gewicht halten', bank.kind === 'halten' && bank.text.includes('bleib bei 77,5 kg') && bank.w === '77,5', JSON.stringify(bank))
+check('Bankdrücken (8 · 8 · 7): Gewicht halten', bank.kind === 'halten' && bank.text.includes('Bleib bei 77,5 kg') && bank.w === '77,5', JSON.stringify(bank))
 await tapIn('[aria-label="Workout starten"]', 'Beine starten')
 await sleep(400)
 const knie = await page.evaluate(() => {
   const p = document.querySelector('[data-exercise="Kniebeugen"] [data-progression]')
   return { kind: p?.getAttribute('data-progression'), text: p?.textContent ?? '', w: document.querySelector('[data-exercise="Kniebeugen"] input[aria-label="Gewicht"]').value }
 })
-check('Kniebeugen (6 · 6 · 6 geschafft): 107,5 kg vorgeschlagen', knie.kind === 'gewicht' && knie.text.includes('heute 107,5 kg probieren') && knie.w === '107,5', JSON.stringify(knie))
+check('Kniebeugen (6 · 6 · 6 geschafft): 107,5 kg vorgeschlagen', knie.kind === 'gewicht' && knie.text.includes('heute 107,5 kg × 6') && knie.w === '107,5', JSON.stringify(knie))
 await page.evaluate(() => document.querySelector('[data-exercise="Kniebeugen"]').scrollIntoView({ block: 'start' }))
 await sleep(200)
 await shot('fokus-progression')
@@ -109,7 +118,7 @@ await shot('fokus-progression')
 await tapIn('[data-exercise="Kniebeugen"]', 'Satz 1 eintragen')
 await sleep(300)
 await tapIn('[data-exercise="Kniebeugen"]', 'Satz 1 bearbeiten')
-check('Bearbeiten-Blatt öffnet', (await text('[role=dialog] h2')) === 'Satz 1 bearbeiten')
+check('Bearbeiten-Blatt öffnet', (await page.evaluate(() => document.querySelector('[role=dialog] h2')?.textContent)) === 'Satz 1 bearbeiten')
 await setInput('[role=dialog] input[aria-label="Gewicht"]', '110')
 await shot('fokus-satz-bearbeiten')
 await tapIn('[role=dialog]', 'Speichern')

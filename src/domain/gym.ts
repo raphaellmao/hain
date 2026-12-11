@@ -231,20 +231,21 @@ export function progressionFor(prev: Session | null, bodyweight = false): Progre
   const top = Math.max(...prev.sets.map((s) => s.weight))
   const work = prev.sets.filter((s) => s.weight === top)
   const target = work[0].reps
-  const allSets = work.length > 1 ? 'alle Sätze mit ' : ''
+  // Kurz halten: Die Sätze vom letzten Mal stehen auf der Karte direkt darüber
+  const done = work.length > 1 ? 'Alle Sätze geschafft' : 'Geschafft'
   if (work.every((s) => s.reps >= target)) {
     if (bodyweight && top === 0) {
-      return { kind: 'wdh', weight: 0, reps: target + 1, text: `Letztes Mal ${allSets}${target} Wdh geschafft – heute eine mehr: ${target + 1}` }
+      return { kind: 'wdh', weight: 0, reps: target + 1, text: `${done} – heute ${target + 1} Wdh` }
     }
     const next = round(top + progressionStep(top))
-    return { kind: 'gewicht', weight: next, reps: target, text: `Letztes Mal ${allSets}${formatNum(top)} kg × ${target} geschafft – heute ${formatNum(next)} kg probieren` }
+    return { kind: 'gewicht', weight: next, reps: target, text: `${done} – heute ${formatNum(next)} kg × ${target}` }
   }
   const load = bodyweight && top === 0 ? 'Körpergewicht' : `${formatNum(top)} kg`
   return {
     kind: 'halten',
     weight: top,
     reps: target,
-    text: `Letztes Mal ${work.map((s) => s.reps).join(' · ')} Wdh – bleib bei ${load}, bis jeder Satz ${target} schafft`,
+    text: `Bleib bei ${load} – Ziel: ${work.length} × ${target} Wdh`,
   }
 }
 

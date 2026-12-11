@@ -83,7 +83,7 @@ describe('Progression', () => {
   it('alle Sätze geschafft → mehr Gewicht (2,5 kg, unter 20 kg 2 kg)', () => {
     const p = progressionFor(sess('2026-12-02', [80, 8], [80, 8], [80, 8]))
     expect(p).toMatchObject({ kind: 'gewicht', weight: 82.5, reps: 8 })
-    expect(p?.text).toBe('Letztes Mal alle Sätze mit 80 kg × 8 geschafft – heute 82,5 kg probieren')
+    expect(p?.text).toBe('Alle Sätze geschafft – heute 82,5 kg × 8')
     expect(progressionFor(sess('2026-12-02', [14, 12], [14, 12]))).toMatchObject({ kind: 'gewicht', weight: 16, reps: 12 })
   })
   it('Aufwärmsätze zählen nicht, nur das Arbeitsgewicht', () => {
@@ -92,11 +92,11 @@ describe('Progression', () => {
   it('ein Satz eingebrochen → Gewicht halten', () => {
     const p = progressionFor(sess('2026-12-02', [80, 8], [80, 8], [80, 6]))
     expect(p).toMatchObject({ kind: 'halten', weight: 80, reps: 8 })
-    expect(p?.text).toBe('Letztes Mal 8 · 8 · 6 Wdh – bleib bei 80 kg, bis jeder Satz 8 schafft')
+    expect(p?.text).toBe('Bleib bei 80 kg – Ziel: 3 × 8 Wdh')
   })
   it('Körpergewicht → eine Wiederholung mehr', () => {
     expect(progressionFor(sess('2026-12-02', [0, 10], [0, 10]), true)).toMatchObject({ kind: 'wdh', weight: 0, reps: 11 })
-    expect(progressionFor(sess('2026-12-02', [0, 10], [0, 7]), true)?.text).toContain('bleib bei Körpergewicht')
+    expect(progressionFor(sess('2026-12-02', [0, 10], [0, 7]), true)?.text).toContain('Bleib bei Körpergewicht')
   })
   it('ohne letztes Training kein Hinweis; Vorschlag folgt der Progression', () => {
     expect(progressionFor(null)).toBeNull()

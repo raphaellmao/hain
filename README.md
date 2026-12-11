@@ -512,7 +512,7 @@ halten“. Eingetragene Sätze lassen sich antippen und im Blatt ändern oder l�
 
 ## Heute als Zentrale
 
-Unter den To-dos zeigt „Heute“ (`components/TodayHub.tsx`), was bei Training und Zielen dran
+Unter den To-dos zeigt „Heute“ (`components/TodayHub.tsx`) als Reihe kleiner Kacheln, was bei Training und Zielen dran
 ist: das Workout, dessen letztes Training am längsten her ist (mit „Starten“), den Stand der
 Wochenziele und den nächsten Auftrag des großen Ziels (direkt abhakbar). Der Wochenrückblick
 enthält zusätzlich die Ziele der Woche, erledigte Aufträge und das Training (Tage, Volumen zur
