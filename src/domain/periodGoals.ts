@@ -67,14 +67,16 @@ export const looksLikeTraining = (title: string) => /\b(gym|training|trainieren|
 
 /**
  * Automatische Ziele mit ihrem aktuellen Stand füllen: Trainingstage (Tage mit
- * mindestens einem Satz) im jeweiligen Zeitraum. Andere Ziele bleiben unverändert.
+ * mindestens einem Satz) bzw. abgehakte Tage einer Gewohnheit im jeweiligen
+ * Zeitraum. Andere Ziele bleiben unverändert.
  */
-export function withAutoAmounts(goals: PeriodGoal[], trainingDates: Iterable<DateStr>): PeriodGoal[] {
+export function withAutoAmounts(goals: PeriodGoal[], trainingDates: Iterable<DateStr>, habitDays: Map<string, Iterable<DateStr>> = new Map()): PeriodGoal[] {
   const dates = [...new Set(trainingDates)]
   return goals.map((g) => {
-    if (g.auto !== 'training' || g.target === undefined) return g
+    if (!g.auto || g.target === undefined) return g
+    const source = g.auto === 'training' ? dates : g.habitId ? [...new Set(habitDays.get(g.habitId) ?? [])] : []
     const end = periodEnd(g.scope, g.period)
-    return { ...g, amount: dates.filter((d) => d >= g.period && d <= end).length }
+    return { ...g, amount: source.filter((d) => d >= g.period && d <= end).length }
   })
 }
 

@@ -228,10 +228,12 @@ export interface PeriodGoal {
   unit?: string
   amount?: number
   /**
-   * zählt von selbst: 'training' = Trainingstage im Zeitraum. `amount` wird dann
+   * zählt von selbst: 'training' = Trainingstage, 'habit' = abgehakte Tage einer Gewohnheit im Zeitraum. `amount` wird dann
    * nie gespeichert, sondern beim Lesen aus den Sätzen berechnet.
    */
-  auto?: 'training'
+  auto?: 'training' | 'habit'
+  /** bei auto = 'habit': welche Gewohnheit gezählt wird (Tage mit Haken) */
+  habitId?: string
   /** nur bei Zielen ohne Zahl */
   done: boolean
   doneAt?: number
@@ -265,6 +267,8 @@ export interface Workout {
   name: string
   emoji: string
   exerciseIds: string[]
+  /** Wochenplan: an welchen Tagen (0 = Montag … 6 = Sonntag); fehlt/leer = frei im Wechsel */
+  days?: number[]
   order: number
   deleted: boolean
   createdAt: number

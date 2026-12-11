@@ -286,7 +286,7 @@ export function parseBackup(text: string): BackupFile {
 
   // Ziele und Training gibt es erst ab Backup-Version 11
   const bigGoals = parseBigGoals(b.bigGoals, now)
-  const periodGoals = parsePeriodGoals(b.periodGoals, now)
+  const periodGoals = parsePeriodGoals(b.periodGoals, ids, now)
   const exercises = parseExercises(b.exercises, now)
   const workouts = parseWorkouts(b.workouts, new Set(exercises.map((e) => e.id)), now)
   const workoutSets = parseWorkoutSets(b.workoutSets, new Set(exercises.map((e) => e.id)), new Set(workouts.map((w) => w.id)), now)
@@ -368,7 +368,7 @@ function parseBigGoals(raw: unknown, now: number): BigGoal[] {
   return out
 }
 
-function parsePeriodGoals(raw: unknown, now: number): PeriodGoal[] {
+function parsePeriodGoals(raw: unknown, habitIds: Set<string>, now: number): PeriodGoal[] {
   const out: PeriodGoal[] = []
   const seen = new Set<string>()
   for (const g of list(raw)) {
@@ -385,7 +385,13 @@ function parsePeriodGoals(raw: unknown, now: number): PeriodGoal[] {
       period: periodOf(g.scope, g.period),
       ...(target ? { target, ...(str(g.unit, 20) ? { unit: str(g.unit, 20) } : {}) } : {}),
       // automatisch gezählt: Stand wird aus den Sätzen berechnet, nicht übernommen
-      ...(target && g.auto === 'training' ? { auto: 'training' as const } : target && amount !== undefined ? { amount } : {}),
+      ...(target && g.auto === 'training'
+        ? { auto: 'training' as const }
+        : target && g.auto === 'habit' && typeof g.habitId === 'string' && habitIds.has(g.habitId)
+          ? { auto: 'habit' as const, habitId: g.habitId }
+          : target && amount !== undefined
+            ? { amount }
+            : {}),
       done: !target && g.done === true,
       ...(!target && g.done === true && typeof g.doneAt === 'number' ? { doneAt: g.doneAt } : {}),
       order: num(g.order, out.length + 1),
@@ -444,6 +450,7 @@ function parseWorkouts(raw: unknown, exerciseIds: Set<string>, now: number): Wor
       name,
       emoji: str(w.emoji, 16) || '💪',
       exerciseIds: [...new Set(ids)].slice(0, MAX_WORKOUT_EXERCISES),
+      ...(isDays(w.days) && w.days.length ? { days: [...new Set(w.days)].sort() } : {}),
       order: num(w.order, out.length + 1),
       deleted: false,
       createdAt: num(w.createdAt, now),

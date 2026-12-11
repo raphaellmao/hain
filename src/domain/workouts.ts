@@ -3,7 +3,7 @@
  * Gespeichert wird nur die Zusammenstellung; welche Übung an einem Tag zu
  * welchem Workout gehörte, steht am Satz (`workoutId`).
  */
-import { addDays, type DateStr } from './dates'
+import { addDays, weekdayMon0, type DateStr } from './dates'
 import { isRecord, scoreOf, sessionsOf, volumeOf } from './gym'
 import type { Exercise, Workout, WorkoutSet } from './types'
 
@@ -89,16 +89,28 @@ export function workoutDays(sets: WorkoutSet[], workoutId: string): number {
  * her ist (noch nie trainierte zuerst, dann nach Reihenfolge) – so wechseln sich
  * „Arme“, „Brust“, „Beine“ von selbst ab. Heute schon trainierte zählen nicht.
  */
-export function nextWorkout(workouts: Workout[], sets: WorkoutSet[], today: DateStr): { workout: Workout; last: DateStr | null } | null {
-  let best: { workout: Workout; last: DateStr | null } | null = null
-  for (const w of [...workouts].sort((a, b) => a.order - b.order)) {
-    if (w.exerciseIds.length === 0) continue
-    if (sets.some((s) => s.workoutId === w.id && s.date === today)) continue
+export function nextWorkout(workouts: Workout[], sets: WorkoutSet[], today: DateStr): { workout: Workout; last: DateStr | null; planned: boolean } | null {
+  const wd = weekdayMon0(today)
+  const open = [...workouts]
+    .sort((a, b) => a.order - b.order)
+    .filter((w) => w.exerciseIds.length > 0 && !sets.some((s) => s.workoutId === w.id && s.date === today))
+  // Laut Wochenplan heute dran? Das geht vor – sonst das, was am längsten her ist
+  const planned = open.find((w) => w.days?.includes(wd))
+  if (planned) return { workout: planned, last: lastWorkoutDate(sets, planned.id, today), planned: true }
+  let best: { workout: Workout; last: DateStr | null; planned: boolean } | null = null
+  for (const w of open) {
     const last = lastWorkoutDate(sets, w.id, today)
-    if (!best || (last ?? '') < (best.last ?? '')) best = { workout: w, last }
+    if (!best || (last ?? '') < (best.last ?? '')) best = { workout: w, last, planned: false }
   }
   return best
 }
+
+/** Workouts, die laut Wochenplan an diesem Tag dran sind */
+export const plannedOn = (workouts: Workout[], day: DateStr) => workouts.filter((w) => w.days?.includes(weekdayMon0(day)))
+
+/** „Mo · Do“ – Kurzform des Wochenplans */
+export const planLabel = (days: number[] | undefined) => (days?.length ? [...days].sort().map((d) => WEEKDAY_SHORT[d]).join(' · ') : '')
+const WEEKDAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 export interface WeekTraining {
   days: number

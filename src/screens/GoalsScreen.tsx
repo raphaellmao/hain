@@ -255,12 +255,12 @@ function PeriodGoalRow({ goal, scope, onEdit }: { goal: PeriodGoal; scope: Perio
       {counted && goal.auto && (
         <button
           type="button"
-          onClick={() => navigate(paths.training, { replace: true })}
-          aria-label={`${goal.title}: zum Training`}
+          onClick={() => navigate(goal.auto === 'habit' ? paths.today : paths.training, { replace: true })}
+          aria-label={goal.auto === 'habit' ? `${goal.title}: zu Heute` : `${goal.title}: zum Training`}
           className="relative mr-2 flex h-11 shrink-0 items-center gap-1 rounded-full bg-surface-2 px-3 text-[14px] font-medium"
-          data-auto-goal
+          data-auto-goal={goal.auto}
         >
-          🏋️ Training
+          {goal.auto === 'habit' ? '🌱 Heute' : '🏋️ Training'}
         </button>
       )}
       {counted && !goal.auto && (

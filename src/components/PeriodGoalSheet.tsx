@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { deletePeriodGoal, savePeriodGoal } from '../db/goalsRepo'
+import { useHabits } from '../db/hooks'
 import { looksLikeTraining, PERIOD_SCOPES, PERIOD_TITLE_MAX, PERIOD_UNIT_SUGGESTIONS, periodName, periodOf, SCOPE_TEXT } from '../domain/periodGoals'
 import type { DateStr } from '../domain/dates'
 import type { PeriodGoal, PeriodScope } from '../domain/types'
@@ -37,8 +38,15 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
   const [target, setTarget] = useState(String(editing?.target ?? 3))
   const [unit, setUnit] = useState(editing?.unit ?? 'Mal')
   // Automatisch zählen: bis zur eigenen Wahl vorgeschlagen, wenn der Titel nach Training klingt
-  const [autoChoice, setAutoChoice] = useState<boolean | null>(editing ? editing.auto === 'training' : null)
-  const auto = autoChoice ?? looksLikeTraining(title)
+  // Wie gezählt wird: bis zur eigenen Wahl vorgeschlagen – „Gym“ → Training, „Lesen“ → die Gewohnheit „Lesen“
+  const habits = useHabits()
+  const habitList = (habits ?? []).filter((h) => !h.archived)
+  const matchingHabit = habitList.find((h) => title.trim().length >= 3 && title.toLocaleLowerCase('de').includes(h.name.toLocaleLowerCase('de')))
+  const [sourceChoice, setSourceChoice] = useState<'hand' | 'training' | 'habit' | null>(editing ? (editing.auto ?? 'hand') : null)
+  const [habitChoice, setHabitChoice] = useState<string | null>(editing?.habitId ?? null)
+  const source = sourceChoice ?? (looksLikeTraining(title) ? 'training' : matchingHabit ? 'habit' : 'hand')
+  const habitId = habitChoice ?? matchingHabit?.id ?? habitList[0]?.id ?? null
+  const auto = source === 'training' ? { auto: 'training' as const } : source === 'habit' && habitId ? { auto: 'habit' as const, habitId } : {}
 
   const n = Number(target.replace(',', '.'))
   const valid = title.trim() !== '' && (!counted || (Number.isFinite(n) && n > 0 && n <= 100000))
@@ -47,7 +55,7 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
     e.preventDefault()
     if (!valid) return
     await savePeriodGoal(
-      { title, scope, period: editing?.period ?? state.period ?? periodOf(scope, today), ...(counted ? { target: n, unit, ...(auto ? { auto: 'training' as const } : {}) } : {}) },
+      { title, scope, period: editing?.period ?? state.period ?? periodOf(scope, today), ...(counted ? { target: n, unit, ...auto } : {}) },
       editing?.id,
     )
     onClose()
@@ -163,13 +171,48 @@ export function PeriodGoalSheet({ state, today, onClose }: { state: PeriodSheetS
               </button>
             ))}
           </div>
-          <label className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-2">
-            <span className="text-[16px] leading-snug">
-              🏋️ Trainingstage automatisch zählen
-              <span className="block text-[13px] text-muted">Jeder Tag mit einem Satz im Training zählt mit</span>
-            </span>
-            <input type="checkbox" checked={auto} onChange={(e) => setAutoChoice(e.target.checked)} aria-label="Trainingstage automatisch zählen" className="size-5 shrink-0 accent-[var(--accent)]" />
-          </label>
+          <p className="mt-4 mb-1.5 px-1 text-[13px] font-semibold tracking-wide text-muted uppercase">Zählt</p>
+          <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1" role="radiogroup" aria-label="Wie gezählt wird">
+            {(
+              [
+                ['hand', 'Von Hand'],
+                ['training', '🏋️ Training'],
+                ['habit', '🌱 Gewohnheit'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={source === v}
+                disabled={v === 'habit' && habitList.length === 0}
+                onClick={() => setSourceChoice(v)}
+                className={`h-10 rounded-xl text-[14px] font-medium disabled:opacity-30 ${source === v ? 'bg-surface shadow-sm' : 'text-muted'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {source === 'training' && <p className="mt-1.5 px-1 text-[13px] text-muted">Jeder Tag mit mindestens einem Satz im Training zählt mit.</p>}
+          {source === 'habit' && (
+            <>
+              <p className="mt-1.5 px-1 text-[13px] text-muted">Jeder Tag, an dem du die Gewohnheit abhakst, zählt mit.</p>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Welche Gewohnheit">
+                {habitList.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={habitId === h.id}
+                    onClick={() => setHabitChoice(h.id)}
+                    className={`h-9 rounded-full px-3 text-[14px] ${habitId === h.id ? 'bg-ink text-bg' : 'bg-surface-2'}`}
+                  >
+                    {h.emoji} {h.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
     </BottomSheet>

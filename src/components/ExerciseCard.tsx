@@ -17,6 +17,8 @@ import {
   signed,
   suggestSet,
   WEIGHT_STEP,
+  BAR_KG,
+  platesFor,
   type Session,
 } from '../domain/gym'
 import { BottomSheet } from './BottomSheet'
@@ -174,6 +176,7 @@ export function ExerciseCard({ exercise, day, today, sessions, workoutId, onRemo
           inputMode="numeric"
         />
       </div>
+      {!bw && w !== null && w >= BAR_KG && <PlateHint exerciseId={exercise.id} weight={w} />}
       <button
         type="button"
         onClick={() => void save()}
@@ -251,6 +254,50 @@ function SetRow({ set, index, target, record, bodyweight, onEdit }: {
         ×
       </button>
     </motion.li>
+  )
+}
+
+const PLATES_KEY = 'hain.scheiben'
+const platesOn = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(PLATES_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Scheibenrechner unter der Eingabe: welche Scheiben pro Seite auf die 20-kg-Stange.
+ * Jede Übung merkt sich, ob er an ist (bei Kurzhanteln braucht man ihn nicht).
+ */
+function PlateHint({ exerciseId, weight }: { exerciseId: string; weight: number }) {
+  const [on, setOn] = useState(() => platesOn().includes(exerciseId))
+  const plates = platesFor(weight)
+
+  function toggle() {
+    const next = !on
+    setOn(next)
+    try {
+      const list = platesOn().filter((id) => id !== exerciseId)
+      localStorage.setItem(PLATES_KEY, JSON.stringify(next ? [...list, exerciseId] : list))
+    } catch {
+      // ohne Speicher eben nur bis zum Schließen
+    }
+  }
+
+  return (
+    <button type="button" onClick={toggle} aria-expanded={on} className="mt-1.5 flex min-h-9 w-full items-center gap-1.5 px-1 text-left text-[13px] text-muted" data-plates>
+      <span aria-hidden>🏋️</span>
+      {on && plates ? (
+        <span className="tabular-nums">
+          Pro Seite: <span className="font-semibold text-ink">{plates.perSide.length ? plates.perSide.map(formatNum).join(' + ') : 'nur Stange'}</span>
+          {plates.rest > 0 && <span className="text-warn"> · {formatNum(plates.rest)} kg nicht ladbar</span>}
+          <span> · Stange {BAR_KG} kg</span>
+        </span>
+      ) : (
+        <span className="underline decoration-dotted underline-offset-2">Scheiben pro Seite zeigen</span>
+      )}
+    </button>
   )
 }
 

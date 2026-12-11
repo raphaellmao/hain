@@ -183,8 +183,12 @@ export function usePeriodGoals(): PeriodGoal[] | undefined {
   return useLiveQuery(async () => {
     const goals = (await db.periodGoals.toArray()).filter((g) => !g.deleted)
     if (!goals.some((g) => g.auto)) return goals
-    const dates = (await db.workoutSets.toArray()).filter((s) => !s.deleted).map((s) => s.date)
-    return withAutoAmounts(goals, dates)
+    const dates = goals.some((g) => g.auto === 'training') ? (await db.workoutSets.toArray()).filter((s) => !s.deleted).map((s) => s.date) : []
+    // Gewohnheiten: Tage mit Haken (nur die, die ein Ziel zählt)
+    const habitIds = [...new Set(goals.filter((g) => g.auto === 'habit' && g.habitId).map((g) => g.habitId!))]
+    const habitDays = new Map<string, DateStr[]>()
+    for (const id of habitIds) habitDays.set(id, (await db.checkins.where('habitId').equals(id).toArray()).filter((c) => c.done).map((c) => c.date))
+    return withAutoAmounts(goals, dates, habitDays)
   })
 }
 

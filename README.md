@@ -515,6 +515,15 @@ Dexie v9, Backup-Format 13). Trends rechnen mit dem gleitenden 7-Tage-Durchschni
 Gewicht von Tag zu Tag schwankt. Optionales Zielgewicht (`Settings.bodyTarget`) mit Fortschritt,
 Verlauf der letzten 90 Tage. Schnell-Eintrag über die Karte im Training.
 
+**Wochenplan** (`Workout.days`, 0 = Montag): Laut Plan heute dran geht in `nextWorkout` vor dem
+Wechsel nach „am längsten her“; „Heute“ zeigt „Heute dran ›“, der Trainings-Reiter sortiert es nach oben.
+
+**Scheibenrechner** (`platesFor` in `domain/gym.ts`): Scheiben pro Seite auf der 20-kg-Stange
+(25 … 1,25 kg), pro Übung ein-/ausklappbar (localStorage `hain.scheiben`).
+
+**Ziele zählen Gewohnheiten** (`PeriodGoal.auto = 'habit'`, `habitId`): abgehakte Tage der Gewohnheit
+im Zeitraum, beim Lesen berechnet; heißt das Ziel wie eine Gewohnheit, ist sie vorgeschlagen.
+
 ## Tests mit fester Uhr
 
 Was von Wochentag oder Uhrzeit abhängt (To-dos, Tagesziele), läuft über `e2e/uhr.mjs` immer an

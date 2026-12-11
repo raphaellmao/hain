@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestSet, compareSessions, compareTarget, countRecords, deltaTo, e1rm, formatSet, formatWeight, isRecord, parseWeight, previousSession, progressionFor, recordsOf, sessionsOf, signed, suggestSet, trainingDays } from './gym'
+import { bestSet, compareSessions, compareTarget, countRecords, deltaTo, e1rm, formatSet, formatWeight, isRecord, parseWeight, platesFor, previousSession, progressionFor, recordsOf, sessionsOf, signed, suggestSet, trainingDays } from './gym'
 import type { WorkoutSet } from './types'
 
 let t = 0
@@ -125,5 +125,17 @@ describe('Rechnen und Anzeigen', () => {
     expect(formatSet({ weight: 0, reps: 12 }, true)).toBe('KG × 12')
     expect(signed(2.5, 'kg')).toBe('+2,5 kg')
     expect(signed(-1, 'Wdh')).toBe('−1 Wdh')
+  })
+})
+
+describe('Scheibenrechner', () => {
+  it('größte Scheiben zuerst, pro Seite', () => {
+    expect(platesFor(107.5)).toEqual({ perSide: [25, 15, 2.5, 1.25], rest: 0 })
+    expect(platesFor(60)).toEqual({ perSide: [20], rest: 0 })
+    expect(platesFor(20)).toEqual({ perSide: [], rest: 0 })
+  })
+  it('nicht genau ladbar → Rest; leichter als die Stange → null', () => {
+    expect(platesFor(61)).toEqual({ perSide: [20], rest: 1 })
+    expect(platesFor(15)).toBeNull()
   })
 })

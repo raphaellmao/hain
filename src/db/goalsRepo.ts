@@ -165,18 +165,20 @@ export interface PeriodGoalInput {
   target?: number
   unit?: string
   /** zählt Trainingstage von selbst (nur mit Zahl) */
-  auto?: 'training'
+  auto?: 'training' | 'habit'
+  habitId?: string
 }
 
 export async function savePeriodGoal(input: PeriodGoalInput, id?: string): Promise<string> {
   const now = Date.now()
   const target = input.target && input.target > 0 ? Math.round(input.target * 100) / 100 : undefined
-  const auto = target && input.auto === 'training' ? ('training' as const) : undefined
+  const auto = target && (input.auto === 'training' || (input.auto === 'habit' && input.habitId)) ? input.auto : undefined
   const fields = {
     title: input.title.trim().slice(0, PERIOD_TITLE_MAX),
     target,
     unit: target ? text(input.unit, 20) : undefined,
     auto,
+    habitId: auto === 'habit' ? input.habitId : undefined,
     // automatisch gezählt: nichts von Hand Gezähltes behalten (wird beim Lesen berechnet)
     ...(auto ? { amount: undefined } : {}),
     updatedAt: now,
@@ -216,6 +218,6 @@ export async function setPeriodAmount(id: string, amount: number): Promise<void>
 
 /** Nicht erreichte Ziele eines vergangenen Zeitraums in den aktuellen übernehmen (neu, bei null) */
 export async function carryOver(goals: PeriodGoal[], scope: PeriodScope, period: DateStr): Promise<number> {
-  for (const g of goals) await savePeriodGoal({ title: g.title, scope, period, target: g.target, unit: g.unit, auto: g.auto })
+  for (const g of goals) await savePeriodGoal({ title: g.title, scope, period, target: g.target, unit: g.unit, auto: g.auto, habitId: g.habitId })
   return goals.length
 }

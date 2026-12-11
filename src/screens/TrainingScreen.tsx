@@ -3,7 +3,7 @@ import { navigate, paths } from '../app/router'
 import { useExercises, useToday, useWorkouts, useWorkoutSets } from '../db/hooks'
 import { addDays, formatDayMonth, formatLong, formatWeekdayShort, type DateStr } from '../domain/dates'
 import { bestSet, formatNum, formatSet, sessionsOf, volumeOf, type Session } from '../domain/gym'
-import { dayGroups, dayTitle, lastWorkoutDate } from '../domain/workouts'
+import { dayGroups, dayTitle, lastWorkoutDate, planLabel, plannedOn } from '../domain/workouts'
 import { addPending, pendingFor, removePending, startWorkout, usePendingVersion } from '../lib/trainingPending'
 import type { Exercise, Workout, WorkoutSet } from '../domain/types'
 import { ExerciseCard } from '../components/ExerciseCard'
@@ -55,7 +55,9 @@ export function TrainingScreen() {
 
   const dayIds = groups.flatMap((g) => g.exercises.map((e) => e.id))
   const started = new Set(groups.flatMap((g) => (g.workout ? [g.workout.id] : [])))
-  const toStart = workouts.filter((w) => !started.has(w.id))
+  // laut Wochenplan heute dran → nach oben
+  const plannedToday = new Set(plannedOn(workouts, day).map((w) => w.id))
+  const toStart = workouts.filter((w) => !started.has(w.id)).sort((a, b) => Number(plannedToday.has(b.id)) - Number(plannedToday.has(a.id)))
   const hasHeadings = groups.some((g) => g.workout)
 
   function start(w: Workout) {
@@ -166,7 +168,11 @@ export function TrainingScreen() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[17px] font-semibold">{w.name}</span>
                         <span className="block truncate text-[13px] text-muted">{names.length ? names.join(' · ') : 'noch keine Übungen'}</span>
-                        <span className="block text-[12px] text-muted">{last ? `zuletzt ${formatWeekdayShort(last)}, ${formatDayMonth(last)}` : 'noch nie trainiert'}</span>
+                        <span className="block text-[12px] text-muted">
+                          {plannedToday.has(w.id) && <span className="font-semibold text-accent">📅 heute dran · </span>}
+                          {last ? `zuletzt ${formatWeekdayShort(last)}, ${formatDayMonth(last)}` : 'noch nie trainiert'}
+                          {w.days?.length ? ` · ${planLabel(w.days)}` : ''}
+                        </span>
                       </span>
                       <span className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-[14px] font-semibold text-accent-ink">Starten</span>
                     </button>

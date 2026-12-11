@@ -102,3 +102,15 @@ describe('Automatisch gezählte Ziele', () => {
     expect(looksLikeTraining('Buch lesen')).toBe(false)
   })
 })
+
+describe('Ziele zählen Gewohnheiten', () => {
+  it('zählt abgehakte Tage der gewählten Gewohnheit im Zeitraum', () => {
+    const lesen = goal({ title: 'Lesen', target: 5, auto: 'habit', habitId: 'h-lesen' })
+    const ohne = goal({ title: 'Kaputt', target: 5, auto: 'habit' })
+    const days = new Map([['h-lesen', ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-01', '2026-12-06', '2026-12-07']]])
+    const [a, b] = withAutoAmounts([lesen, ohne], [], days)
+    // Woche 30.11.–6.12.: 30.11., 1.12., 6.12.
+    expect(a.amount).toBe(3)
+    expect(b.amount).toBe(0)
+  })
+})

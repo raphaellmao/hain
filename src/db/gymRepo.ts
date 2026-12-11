@@ -94,7 +94,7 @@ export async function deleteSet(id: string): Promise<void> {
 export type WorkoutItem = { id: string } | { name: string; bodyweight?: boolean }
 
 /** Workout anlegen oder ändern – neue Übungen werden dabei angelegt */
-export async function saveWorkout(input: { name: string; emoji: string; items: WorkoutItem[] }, id?: string): Promise<string> {
+export async function saveWorkout(input: { name: string; emoji: string; items: WorkoutItem[]; days?: number[] }, id?: string): Promise<string> {
   const name = input.name.trim().replace(/\s+/g, ' ').slice(0, WORKOUT_NAME_MAX)
   if (!name) throw new Error('Name fehlt')
   const exerciseIds: string[] = []
@@ -102,9 +102,11 @@ export async function saveWorkout(input: { name: string; emoji: string; items: W
     const eid = 'id' in it ? it.id : await createExercise(it.name, it.bodyweight)
     if (!exerciseIds.includes(eid)) exerciseIds.push(eid)
   }
+  // Wochenplan: nur gültige Tage, sortiert, ohne Doppelte (leer = frei im Wechsel)
+  const days = [...new Set((input.days ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
   const now = Date.now()
   if (id) {
-    await db.workouts.update(id, { name, emoji: input.emoji, exerciseIds, updatedAt: now })
+    await db.workouts.update(id, { name, emoji: input.emoji, exerciseIds, days: days.length ? days : undefined, updatedAt: now })
     return id
   }
   const all = (await db.workouts.toArray()).filter((w) => !w.deleted)
@@ -113,6 +115,7 @@ export async function saveWorkout(input: { name: string; emoji: string; items: W
     name,
     emoji: input.emoji,
     exerciseIds,
+    ...(days.length ? { days } : {}),
     order: all.reduce((m, x) => Math.max(m, x.order), 0) + 1,
     deleted: false,
     createdAt: now,

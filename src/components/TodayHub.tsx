@@ -56,7 +56,7 @@ export function TodayHub({ today }: { today: DateStr }) {
       {training?.kind === 'next' && (
         <Tile
           hub="training"
-          label={`${training.workout.name} starten – zuletzt ${training.last ? ago(training.last, today) : 'noch nie'}`}
+          label={`${training.workout.name} starten – ${training.planned ? 'heute laut Plan, ' : ''}zuletzt ${training.last ? ago(training.last, today) : 'noch nie'}`}
           onClick={() => {
             tick()
             startWorkout(today, training.workout, [])
@@ -65,7 +65,7 @@ export function TodayHub({ today }: { today: DateStr }) {
           icon={training.workout.emoji}
           title={training.workout.name}
           sub={training.last ? ago(training.last, today) : 'noch nie'}
-          accent="Starten ›"
+          accent={training.planned ? 'Heute dran ›' : 'Starten ›'}
         />
       )}
       {training?.kind === 'done' && (

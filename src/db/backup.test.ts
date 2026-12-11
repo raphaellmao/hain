@@ -360,6 +360,8 @@ describe('Backup: automatische Ziele, Pausen, Trainings-Einstellungen', () => {
       periodGoals: [
         { id: 'a', title: 'Gym', scope: 'woche', period: '2026-11-30', target: 3, unit: 'Mal', amount: 99, auto: 'training' },
         { id: 'b', title: 'Ohne Zahl', scope: 'woche', period: '2026-11-30', auto: 'training' },
+        { id: 'c', title: 'Lesen', scope: 'woche', period: '2026-11-30', target: 5, auto: 'habit', habitId: 'h1', amount: 3 },
+        { id: 'd', title: 'Weg', scope: 'woche', period: '2026-11-30', target: 5, auto: 'habit', habitId: 'gibtsnicht' },
       ],
       exercises: [{ id: 'e1', name: 'Kreuzheben', restSeconds: 180 }, { id: 'e2', name: 'Curls', restSeconds: 5 }],
     }),
@@ -368,7 +370,10 @@ describe('Backup: automatische Ziele, Pausen, Trainings-Einstellungen', () => {
     expect(b.periodGoals.map((g) => [g.id, g.auto ?? null, g.amount ?? null])).toEqual([
       ['a', 'training', null],
       ['b', null, null],
+      ['c', 'habit', null],
+      ['d', null, null],
     ])
+    expect(b.periodGoals.find((g) => g.id === 'c')?.habitId).toBe('h1')
   })
   it('Pause je Übung nur im erlaubten Bereich', () => {
     expect(b.exercises.map((e) => e.restSeconds ?? null)).toEqual([180, null])

@@ -26,6 +26,7 @@ export function WorkoutSheet({ workout, exercises, onClose, onSaved }: {
   }
   const [name, setName] = useState(workout?.name ?? '')
   const [emoji, setEmoji] = useState(workout?.emoji ?? '💪')
+  const [days, setDays] = useState<number[]>(workout?.days ?? [])
   const [items, setItems] = useState<Item[]>(
     () =>
       workout?.exerciseIds
@@ -70,7 +71,7 @@ export function WorkoutSheet({ workout, exercises, onClose, onSaved }: {
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!valid) return
-    const id = await saveWorkout({ name, emoji, items: items.map(({ label: _label, ...it }) => it as WorkoutItem) }, workout?.id)
+    const id = await saveWorkout({ name, emoji, days, items: items.map(({ label: _label, ...it }) => it as WorkoutItem) }, workout?.id)
     onSaved?.(id)
     onClose()
   }
@@ -145,6 +146,24 @@ export function WorkoutSheet({ workout, exercises, onClose, onSaved }: {
           </button>
         ))}
       </div>
+
+      <p className="mt-4 mb-1.5 px-1 text-[13px] font-semibold tracking-wide text-muted uppercase">An welchen Tagen?</p>
+      <div className="grid grid-cols-7 gap-1" role="group" aria-label="Wochenplan">
+        {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d, i) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={days.includes(i)}
+            onClick={() => setDays((l) => (l.includes(i) ? l.filter((x) => x !== i) : [...l, i]))}
+            className={`h-10 rounded-xl text-[14px] font-semibold ${days.includes(i) ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-muted'}`}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 px-1 text-[13px] text-muted">
+        {days.length ? 'An diesen Tagen zeigt „Heute“ das Workout als dran.' : 'Ohne Tage: Hain schlägt vor, was am längsten her ist.'}
+      </p>
 
       <p className="mt-4 mb-1.5 px-1 text-[13px] font-semibold tracking-wide text-muted uppercase">
         Übungen{items.length > 0 && ` (${items.length})`}

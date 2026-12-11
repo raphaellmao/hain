@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayGroups, dayTitle, lastWorkoutDate, nextWorkout, weekTraining, workoutDays, WORKOUT_PRESETS } from './workouts'
+import { dayGroups, dayTitle, lastWorkoutDate, nextWorkout, planLabel, plannedOn, weekTraining, workoutDays, WORKOUT_PRESETS } from './workouts'
 import { EXERCISE_PRESETS } from './gym'
 import type { Exercise, Workout, WorkoutSet } from './types'
 
@@ -54,9 +54,20 @@ describe('Workouts', () => {
     const sets = [set('curl', '2026-12-01', 'arme'), set('bank', '2026-12-03', 'brust')]
     expect(nextWorkout([arme, brust, beine, leer], sets, '2026-12-05')?.workout.id).toBe('beine')
     const sets2 = [...sets, set('bank', '2026-12-04', 'beine')]
-    expect(nextWorkout([arme, brust, beine], sets2, '2026-12-05')).toEqual({ workout: arme, last: '2026-12-01' })
+    expect(nextWorkout([arme, brust, beine], sets2, '2026-12-05')).toEqual({ workout: arme, last: '2026-12-01', planned: false })
     // heute schon trainiert → nicht mehr vorgeschlagen
     expect(nextWorkout([arme], [set('curl', '2026-12-05', 'arme')], '2026-12-05')).toBeNull()
+  })
+
+  it('Wochenplan geht vor: heute geplantes Workout, auch wenn ein anderes länger her ist', () => {
+    // 2026-12-05 ist ein Samstag (5), 2026-12-07 ein Montag (0)
+    const brustMo = { ...brust, days: [0, 3] }
+    const sets = [set('bank', '2026-12-04', 'brust')]
+    expect(nextWorkout([arme, brustMo], sets, '2026-12-07')).toMatchObject({ workout: { id: 'brust' }, planned: true })
+    // Samstag ist nichts geplant → wieder das, was am längsten her ist
+    expect(nextWorkout([arme, brustMo], sets, '2026-12-05')).toMatchObject({ workout: { id: 'arme' }, planned: false })
+    expect(plannedOn([arme, brustMo], '2026-12-10').map((w) => w.id)).toEqual(['brust'])
+    expect(planLabel([3, 0])).toBe('Mo · Do')
   })
 
   it('Training einer Woche mit Vergleich und neuen Bestwerten', () => {

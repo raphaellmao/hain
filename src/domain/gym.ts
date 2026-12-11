@@ -217,6 +217,28 @@ export interface Progression {
   text: string
 }
 
+/** Übliche Hantelscheiben (kg) und Langhantelstange */
+export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
+export const BAR_KG = 20
+
+/**
+ * Scheibenrechner: welche Scheiben pro Seite auf die Stange müssen (größte zuerst).
+ * `rest` > 0, wenn sich das Gewicht mit den Scheiben nicht genau laden lässt.
+ * null, wenn das Gewicht leichter als die Stange ist.
+ */
+export function platesFor(total: number, bar = BAR_KG, plates = PLATES): { perSide: number[]; rest: number } | null {
+  if (!(total >= bar)) return null
+  let side = Math.round(((total - bar) / 2) * 1000) / 1000
+  const perSide: number[] = []
+  for (const p of plates) {
+    while (side >= p - 1e-9) {
+      perSide.push(p)
+      side = Math.round((side - p) * 1000) / 1000
+    }
+  }
+  return { perSide, rest: Math.round(side * 2 * 100) / 100 }
+}
+
 /** Sinnvoller Gewichtssprung: Kurzhanteln unter 20 kg gibt es meist in 2-kg-Schritten, Scheiben in 2,5 */
 export const progressionStep = (weight: number) => (weight < 20 ? 2 : WEIGHT_STEP)
 

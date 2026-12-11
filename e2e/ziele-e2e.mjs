@@ -71,8 +71,8 @@ await page.evaluate(() => [...document.querySelectorAll('[role=dialog] input[typ
 await sleep(200)
 await fill('input[aria-label="Zielzahl"]', '3')
 // „Gym“ schlägt automatisches Zählen vor – hier geht es ums Zählen von Hand
-check('„Gym“: Automatisch zählen vorgeschlagen', await page.evaluate(() => document.querySelector('input[aria-label="Trainingstage automatisch zählen"]')?.checked === true))
-await page.evaluate(() => document.querySelector('input[aria-label="Trainingstage automatisch zählen"]').click())
+check('„Gym“: Automatisch zählen vorgeschlagen', await page.evaluate(() => document.querySelector('[aria-label="Wie gezählt wird"] [aria-checked="true"]')?.textContent.includes('Training')))
+await page.evaluate(() => [...document.querySelectorAll('[aria-label="Wie gezählt wird"] [role=radio]')].find((b) => b.textContent.includes('Von Hand')).click())
 await sleep(100)
 await tap('Ziel setzen')
 await sleep(400)
